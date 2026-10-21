@@ -6,7 +6,7 @@
   "selectedPaths": [],
   "sourceSelection": {
     "includedCount": 560,
-    "includedBytes": 8903085,
+    "includedBytes": 8903060,
     "excludedCounts": {
       "excluded-directory": 4038,
       "excluded-path": 1,
@@ -20,14 +20,14 @@
     "repositories": [
       {
         "path": ".",
-        "commit": "9352ed5aee811ade83a0d1ca4087803dd8856c96",
+        "commit": "34bb75799aee4cb37e614f3af5216479251fdac7",
         "branch": "release/adobe-mcp-suite-0.3.0",
         "dirty": true,
         "remote": "https://github.com/zachshallbetter/adobe-mcp.git"
       }
     ]
   },
-  "aggregateSourceDigest": "f139fc0614aabc24cd71ea972add3216d42486d1782a67767265b3603c9737eb",
+  "aggregateSourceDigest": "954f908c09c1a718ffcef8dfd45e460401b59e686b431d4722551ef1e031378e",
   "sources": [
     {
       "path": ".formal-bootstrap.json",
@@ -296,8 +296,8 @@
     },
     {
       "path": "docs/handbook/releasing.md",
-      "bytes": 2542,
-      "sha256": "698792b95f1c746cf7d1da4e5fedf0fa76457ae7799d1aa3728b5075fc5e0294"
+      "bytes": 2517,
+      "sha256": "4263f074cc825d69075016d0a99e42f3dbda73bfcfad90f2e1647a4ca3f7ed73"
     },
     {
       "path": "docs/handbook/rules/ci.md",
