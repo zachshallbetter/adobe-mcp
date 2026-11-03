@@ -23,8 +23,6 @@
     "integrationRef": "docs/ACP_INTEGRATION.md",
     "decisionSchema": "schemas/acp-decision.schema.json",
     "actionMap": "contracts/acp-protected-effects.yaml",
-    "gatewayUrlEnv": "ACP_GATEWAY_URL",
-    "gatewayTokenEnv": "ACP_GATEWAY_TOKEN",
     "boardEnvFile": ".agents/board.env",
     "board": {
       "owner": null,
@@ -33,26 +31,19 @@
     "authorizedEffectClassesMinimum": "E2",
     "failClosed": true,
     "localOutageMode": {
-      "allowedEffectClasses": ["E0", "E1"],
+      "allowedEffectClasses": [
+        "E0",
+        "E1"
+      ],
       "workspace": "isolated-local-branch-or-worktree",
       "endCondition": "ACP returns a valid decision",
       "governedEffects": "blocked-until-ACP-authorization"
     },
-    "outageReleaseAuthorization": {
-      "id": "adobe-mcp-suite-0.3.0-acp-outage",
-      "authority": "repository owner explicit instruction",
-      "workItemRef": "records/local-work-items.jsonl",
-      "deviationRef": "records/deviations.jsonl",
-      "package": "adobe-mcp-suite@0.3.0",
-      "allowedActions": ["git.remote.update", "git.protected_ref.update", "production.deploy"],
-      "releaseWorkflow": ".github/workflows/release.yml",
-      "endCondition": "release complete or first valid ACP response, whichever occurs first",
-      "excludedActions": ["git.history.rewrite", "credential.modify", "policy.modify", "repository.transfer", "recovery"]
-    },
     "reportOnSessionStart": true,
     "reportBeforeProtectedEffect": true,
     "checkScript": "scripts/acp-check.py",
-    "clientScript": "scripts/acp.py"
+    "clientScript": "scripts/acp.py",
+    "gatewayEndpointSet": "production"
   },
   "serviceOperations": [
     {
@@ -109,8 +100,7 @@
     "continueOnLocalizedBlocker": true,
     "maxConcurrentMutationClaims": 2,
     "humanEscalation": "decision-boundaries-only",
-    "protectedEffectsRequireAcpDecision": true,
-    "oneTimeOutageReleaseExceptionRef": "authorizationProvider.outageReleaseAuthorization"
+    "protectedEffectsRequireAcpDecision": true
   },
   "contextPolicy": {
     "compiledContextRequired": true,

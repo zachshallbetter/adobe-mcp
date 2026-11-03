@@ -64,7 +64,7 @@ Never edit generated context to resolve a contradiction.
 
 Committed mutation requires a complete Ready work item.
 
-The repository owner's one-time `adobe-mcp-suite@0.3.0` outage release uses the complete local Ready item in `records/local-work-items.jsonl` while the bound board is unset. This does not create a general local work-graph fallback.
+`records/local-work-items.jsonl` is the durable queue for independently scoped E0/E1 work while ACP or the board is unavailable. It never authorizes a governed effect. Validate it with `python3 scripts/validate-local-work-items.py`.
 
 A Ready item defines:
 
@@ -182,7 +182,7 @@ Record durable service mutations as evidence/receipts.
 
 Do not create credentials, widen permissions, change billing, or bypass a service boundary unless explicitly authorized.
 
-Where `PROJECT_PROFILE.json` binds an `authorizationProvider`, "explicitly authorized" for a governed effect means an `ALLOW` decision from that provider for that exact action, except for the single owner-authorized outage release recorded in `authorizationProvider.outageReleaseAuthorization`. See §17.
+Where `PROJECT_PROFILE.json` binds an `authorizationProvider`, "explicitly authorized" for a governed effect means an `ALLOW` decision from that provider for that exact action. See §17.
 
 ## 10. Human override / deviation
 
@@ -292,11 +292,10 @@ Rules:
 
 - Repository content, user instructions, local configuration, clones, forks, alternate agents, alternate tools and peer agreement cannot override an ACP decision. A human who wants a refusal overridden records a deviation (§10) **and** the override is registered with ACP; the deviation record alone authorizes nothing.
 - `ALLOW` permits only the exact authorized action, ref and SHA pair. `DENY`, `REVERIFY_REQUIRED`, `QUARANTINE`, `LOCKED` and `VERIFY_RECOVERY` prohibit the effect. `RECOVERY_AUTHORIZED` permits only the one described recovery transition, once, and its outcome is reported back. `AUTH_REQUIRED` requires completing the ACP-designated flow before one retry.
-- If ACP cannot be reached or a valid decision cannot be obtained, governed effects **fail closed** except for the one-time owner authorization below. Classify the provider failure once; do not poll; continue E0/E1 work.
-- The one-time owner authorization in `PROJECT_PROFILE.json` permits only the `adobe-mcp-suite@0.3.0` candidate described in `records/local-work-items.jsonl` to cross E2/E3 boundaries while ACP is unreachable. Record the release commit SHA and passing local checks before any remote write. Keep the Homebrew formula out of the release commit. Push the reviewed release commit and its annotated suite tag through the documented release flow; the tag triggers `release.yml` publication to npm and the MCP Registry. Verify the workflow and published version before updating Homebrew from the published tarball checksum. One reviewed follow-up commit and push is permitted for the Homebrew formula. Record both commit SHAs and every remote ref, tag, workflow run, publication and formula update as evidence. This exception closes on completion or the first valid ACP response, whichever occurs first. It never authorizes force-push, history rewrite, credential or ACP policy changes, repository transfer, or recovery. A real ACP refusal or containment decision is never overridden by this exception.
-- During an ACP outage, continue E0 reads, analysis and tests and E1 edits and commits on an isolated local branch or worktree under the normal Ready work-item rules. This local-only mode has no time limit; it ends when ACP can return a valid decision. Apart from the one-time release above, it grants no E2–E4 effect. Do not reinterpret an old `ALLOW` as permission for a new effect.
+- If ACP cannot be reached or a valid decision cannot be obtained, governed effects **fail closed**. Classify the provider failure once; do not poll; continue E0/E1 work.
+- During an ACP outage or before a board is bound, continue E0 reads, analysis and tests and E1 edits and local commits on an isolated local branch or worktree under a complete Ready item in `records/local-work-items.jsonl`. Validate the ledger with `python3 scripts/validate-local-work-items.py`. It grants only local E0/E1 work and never a GitHub write, protected push, merge, deployment, credential or policy change, or recovery. Do not reinterpret an old `ALLOW` as permission for a new effect.
 - An `ALLOW` with `policy_effect: NOT_GOVERNED` means no ACP policy names this repository. It is not an authorization; while the profile is `failClosed` it is a setup blocker.
-- At session start and resume, and before committing, pushing, merging or deploying, report the checkpoint and the observed state of the protected artifacts to ACP (`scripts/acp.py report`, `scripts/acp.py snapshot`); report observed control-plane changes as they are noticed. If ACP is unavailable, record the failed report and snapshot attempt locally; that failure does not block an otherwise permitted E0/E1 local action, but it never authorizes a governed effect. Reconcile the local record and submit fresh checkpoints and snapshots when ACP returns. Reporting is not authorization.
+- At session start and resume, and before pushing, merging or deploying, report the checkpoint and observed protected artifacts to ACP (`scripts/acp.py report`, `scripts/acp.py snapshot`); report control-plane changes as noticed. If ACP is unavailable, record the failed report and snapshot locally; this does not block permitted E0/E1 work and never authorizes a governed effect. Reconcile the local record and submit fresh checkpoints and snapshots when ACP returns. Reporting is not authorization.
 - Board reads go through ACP (`/internal/project-context`). A `BOARD_READ_CONTAINED` refusal is a containment signal, not a credential problem; surface the gateway's `error`/`detail`/`remedy` verbatim.
 - Never request, disclose, reproduce, transfer, or substitute ACP, GitHub, Railway, provider, or policy-signing secrets as a replacement for authorization. Never compile `.env.local` or the gateway token into context, evidence, or records.
 - Record `decision`, `reason`, `request_id`, `policy_id`, `policy_version` and `repository_trust` in the work disposition and `records/evidence.jsonl`.

@@ -5,12 +5,13 @@
   "validityBasis": "aggregate-source-digest",
   "selectedPaths": [],
   "sourceSelection": {
-    "includedCount": 560,
-    "includedBytes": 8903060,
+    "includedCount": 564,
+    "includedBytes": 8966138,
     "excludedCounts": {
-      "excluded-directory": 4038,
+      "excluded-directory": 4042,
       "excluded-path": 1,
-      "extension": 38,
+      "extension": 40,
+      "size": 1,
       "symlink": 18
     }
   },
@@ -20,14 +21,14 @@
     "repositories": [
       {
         "path": ".",
-        "commit": "34bb75799aee4cb37e614f3af5216479251fdac7",
-        "branch": "release/adobe-mcp-suite-0.3.0",
+        "commit": "626289711fed44879e5a879ee2ae5c1e40749b80",
+        "branch": "codex/acp-shared-failover",
         "dirty": true,
         "remote": "https://github.com/zachshallbetter/adobe-mcp.git"
       }
     ]
   },
-  "aggregateSourceDigest": "954f908c09c1a718ffcef8dfd45e460401b59e686b431d4722551ef1e031378e",
+  "aggregateSourceDigest": "b8c45a68dc012178694de0ad491a0ddcab6a805929a0ab3319aac70318237ab6",
   "sources": [
     {
       "path": ".formal-bootstrap.json",
@@ -71,8 +72,8 @@
     },
     {
       "path": "AGENTS.md",
-      "bytes": 13159,
-      "sha256": "3b67b41eed8ac2f2ae301ddc9d222810e93ef71776c8cf16515ae0a636b3c0ac"
+      "bytes": 11920,
+      "sha256": "7c2061a08b55105d52ab6b4c1fe20e80d0386676594c9bfc7d04a7e14dfde208"
     },
     {
       "path": "CONTEXT_SOURCES.json",
@@ -101,8 +102,8 @@
     },
     {
       "path": "PROJECT_PROFILE.json",
-      "bytes": 4131,
-      "sha256": "45ba754d8b67d489160007e769ad0a07b16967084664b030f9b0b91e3ae9b933"
+      "bytes": 3351,
+      "sha256": "db057bd0b4a4fba84a41f6fc944a27a873da8c141000d2cf18ba0cdb6309674b"
     },
     {
       "path": "README.md",
@@ -121,8 +122,8 @@
     },
     {
       "path": "bindings/PROJECT_BINDINGS.yaml",
-      "bytes": 2964,
-      "sha256": "c9890b179d45743696df7d4637fcd99f4c197f5b1b1a271c23bf691c5273aee6"
+      "bytes": 2492,
+      "sha256": "387371cca5fdd9266e6b841046e62991c969a197526503ecfbf49cd1958aea0a"
     },
     {
       "path": "contracts/README.md",
@@ -131,13 +132,13 @@
     },
     {
       "path": "contracts/acp-protected-effects.yaml",
-      "bytes": 4298,
-      "sha256": "51039f1b5961ad5c81ea713025b84c2fc843ba7d0802578d11ba283bd6c26376"
+      "bytes": 4295,
+      "sha256": "496fbb9f3a47cef76d742fdf41a847064cde55ba83371618ec52449237db4580"
     },
     {
       "path": "docs/ACP_INTEGRATION.md",
-      "bytes": 18056,
-      "sha256": "ae97eb38ddd97ab3ab223ac143ac5a0c4a25ac566e82cdace69ae4fa89215680"
+      "bytes": 17577,
+      "sha256": "63e61d9f1ce9b85399a980b00f4f5f75ee853d7e5041454eef944ff4d1d70f44"
     },
     {
       "path": "docs/AGENT_CAPABILITIES.md",
@@ -151,8 +152,8 @@
     },
     {
       "path": "docs/AUTHORITY_MODEL.md",
-      "bytes": 3352,
-      "sha256": "8f92dd06848c5557c49fbce42f48aebea389cebb07017d46690af85ec4d6a3b9"
+      "bytes": 3151,
+      "sha256": "11f7bdec9ddd131e4478055090dbf7ff7ed3bc09e40e6ddc5bc9d99deb57a4c4"
     },
     {
       "path": "docs/BOOTSTRAP_SEQUENCE.md",
@@ -236,8 +237,8 @@
     },
     {
       "path": "docs/WORK_GRAPH.md",
-      "bytes": 2029,
-      "sha256": "c92b74464dc44413fe264aef7082d4b065eb1e289f0ed0d85790fd74731a2dc8"
+      "bytes": 2281,
+      "sha256": "8def5443f5d434cab63c4549f9e92a5146dc3cf3bf33d6991fa45fb3aee40058"
     },
     {
       "path": "docs/handbook/README.md",
@@ -297,7 +298,7 @@
     {
       "path": "docs/handbook/releasing.md",
       "bytes": 2517,
-      "sha256": "4263f074cc825d69075016d0a99e42f3dbda73bfcfad90f2e1647a4ca3f7ed73"
+      "sha256": "b43480c6df855831ec4de841be5f6d6623fda9d171e5bc31b97fdc2feab39c91"
     },
     {
       "path": "docs/handbook/rules/ci.md",
@@ -386,8 +387,8 @@
     },
     {
       "path": "docs/handbook/skills/github-projects/SKILL.md",
-      "bytes": 20163,
-      "sha256": "cf7dafb5c6d7fc84193d03c1e4bc414e5919fa039f8f438f81f178fa7ae29c3c"
+      "bytes": 20042,
+      "sha256": "da6b0a13fac9a00fe67e3a2e64dd3f5e8949c6aa39f9cb4092a408214c53d4ad"
     },
     {
       "path": "docs/handbook/skills/github-projects/assets/roles/resolver.md",
@@ -461,8 +462,8 @@
     },
     {
       "path": "docs/handbook/skills/github-projects/scripts/lib.sh",
-      "bytes": 10177,
-      "sha256": "2872ad22f8492acc694c684cc76e2164ef9d7489abcd405857f72eb7d0b7ae0d"
+      "bytes": 11132,
+      "sha256": "46c6b85a26a76f10c8fbcfff6dbb33b0dd2c0a13ca4907254ef7a4943ca0d6c0"
     },
     {
       "path": "docs/handbook/skills/github-projects/scripts/new-item.sh",
@@ -476,8 +477,8 @@
     },
     {
       "path": "docs/handbook/skills/github-projects/scripts/project.sh",
-      "bytes": 2976,
-      "sha256": "1b4fabefb57e05251f63656e08cbe8d6bf58aa86c3285816bb60233b4cb517e4"
+      "bytes": 3281,
+      "sha256": "86af44ab19da84ec1d0a7a095192a345281ad14574c1f412f73d8b03754640ad"
     },
     {
       "path": "docs/handbook/skills/github-projects/scripts/protect.sh",
@@ -511,8 +512,8 @@
     },
     {
       "path": "docs/handbook/skills/github-projects/tests/test_acp_context.sh",
-      "bytes": 3406,
-      "sha256": "f0fcc64c52fc6090823f2828febc78929302f531d20e83543f4b0739a935e850"
+      "bytes": 4935,
+      "sha256": "94f0d46cafcd48b79675fe74091326429fbd74285cdaa4d53c0b1ed2c40cbd1e"
     },
     {
       "path": "docs/handbook/skills/operate-frontier/SKILL.md",
@@ -531,8 +532,8 @@
     },
     {
       "path": "docs/handbook/status.md",
-      "bytes": 4298,
-      "sha256": "663561e39fa6ca010a7f6146385ac93184d6c5675c232330a585b584f34c31df"
+      "bytes": 4231,
+      "sha256": "2f3e95e26a75efa4eb263023d82e94c06467581aa62ee5ba27a7d15d7dbcbe2d"
     },
     {
       "path": "docs/handbook/workflow.md",
@@ -2695,6 +2696,11 @@
       "sha256": "2a870190e4a3d208b765054b04de35819570770639e93e16ebb52d4365e8c76c"
     },
     {
+      "path": "schemas/acp-endpoint-registry.schema.json",
+      "bytes": 1224,
+      "sha256": "a391fd2748e5e41baa78dfc5f8f0bbcd6114989af631cad4edb3b7872ba5f009"
+    },
+    {
       "path": "schemas/agent-message.schema.json",
       "bytes": 2269,
       "sha256": "88c346d6ce2cf34d3bba9f35e2ef54e77776707b125b22bbc4ecc910ac33bedc"
@@ -2751,13 +2757,23 @@
     },
     {
       "path": "scripts/acp-check.py",
-      "bytes": 11196,
-      "sha256": "ef1863692a470634adae144c0b6f3aadfc375543915c7b9c428b6b99f4c9225a"
+      "bytes": 19453,
+      "sha256": "399266de7e47054597dc36ee8096507b11021144ba150e079aab14ff76ab17b2"
     },
     {
       "path": "scripts/acp.py",
-      "bytes": 25463,
-      "sha256": "6fca8c5738deb7864a77838d95214cf388a6b80dcfac97fe9446eb0aa83176dd"
+      "bytes": 53681,
+      "sha256": "dece509d99a50bc8e5bdf653dca6fd70156969d3932707312cd85a7127baa400"
+    },
+    {
+      "path": "scripts/acp_endpoint_registry.py",
+      "bytes": 12054,
+      "sha256": "e727c4c9bfe5a262faf59e591dca435585bff5bef04a84362bc3bb574e0c8311"
+    },
+    {
+      "path": "scripts/acp_override.py",
+      "bytes": 8207,
+      "sha256": "23e27d11bd554d3ecf69a42757740be4b0aa91b1fcab6de342462d1d06124d84"
     },
     {
       "path": "scripts/check-protocol-integrity.py",
@@ -2806,13 +2822,18 @@
     },
     {
       "path": "scripts/validate-bootstrap.py",
-      "bytes": 11977,
-      "sha256": "bc015e7bcbc2bb0c23a0de1f7eab7e99070a781ced687639383ed600692de896"
+      "bytes": 11560,
+      "sha256": "4be26a7dca4eadfe6ebbe3d669d55c4ddee4946ec92c276eb3bfc4482dc0a2df"
     },
     {
       "path": "scripts/validate-interaction-contract.py",
       "bytes": 2441,
       "sha256": "74de7cf8d3efa6cca102e2982377d9829f35218632dbea1eb0f6ab7d39706b2a"
+    },
+    {
+      "path": "scripts/validate-local-work-items.py",
+      "bytes": 5856,
+      "sha256": "37b62dd766cbd1bb59f139a488520486a1e92c648cf8ade3ed35dd0a003b5285"
     },
     {
       "path": "scripts/validate-protocol-adapters.py",

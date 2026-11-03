@@ -15,7 +15,7 @@ Provider labels may differ; meanings must not.
 
 ## Ready predicate
 
-For the single owner-authorized `adobe-mcp-suite@0.3.0` outage release, the complete item in `records/local-work-items.jsonl` supplies Ready state while the bound ProjectsV2 board is unset. Other items still require the bound work graph.
+`records/local-work-items.jsonl` is a durable local queue for active E0/E1 work while ACP or the board is unavailable. Validate it with `python3 scripts/validate-local-work-items.py`. It does not replace the board for governed work and never authorizes GitHub writes, protected pushes, merges, deployments, policy or credential changes, or recovery. Reconcile local items into the board when service returns. Completed E2+ rows are historical evidence only and authorize no current effect.
 
 ```text
 scope complete

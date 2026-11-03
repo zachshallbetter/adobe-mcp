@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -31,6 +32,7 @@ COMMON = [
     "docs/WORK_GRAPH.md",
     "schemas/agent-message.schema.json",
     "schemas/acp-decision.schema.json",
+    "schemas/acp-endpoint-registry.schema.json",
     "schemas/context-lock.schema.json",
     "schemas/context-sources.schema.json",
     "schemas/formal-resource-manifest.schema.json",
@@ -55,6 +57,7 @@ COMMON = [
     "scripts/upgrade-project.py",
     "scripts/reconcile-project.py",
     "scripts/acp-check.py",
+    "scripts/validate-local-work-items.py",
     "scripts/acp.py",
     "scripts/validate-protocol-adapters.py",
     "scripts/validate-qualification.py",
@@ -93,6 +96,7 @@ PROJECT_ONLY = [
     "records/negative-results.jsonl",
     "records/deviations.jsonl",
     "records/alignment.jsonl",
+    "records/local-work-items.jsonl",
 ]
 
 
@@ -110,23 +114,13 @@ def validate_acp(profile: dict) -> int:
     if acp.get("failClosed") is not True:
         print("INVALID: authorizationProvider.failClosed must be true", file=sys.stderr)
         return 2
-    outage = acp.get("outageReleaseAuthorization")
-    if outage is not None:
-        allowed = {"git.remote.update", "git.protected_ref.update", "production.deploy"}
-        actions = outage.get("allowedActions") if isinstance(outage, dict) else None
-        if (not isinstance(actions, list) or not actions or set(actions) - allowed
-                or not outage.get("id") or not outage.get("package") or not outage.get("endCondition")):
-            print("INVALID: outage release must have a bounded id, package, end condition and E2/E3 actions", file=sys.stderr)
-            return 2
-        for key in ("workItemRef", "deviationRef"):
-            ref = outage.get(key)
-            if not isinstance(ref, str) or not (ROOT / ref).is_file():
-                print(f"INVALID: outage release {key} must reference an existing record", file=sys.stderr)
-                return 2
-            rows = [json.loads(line) for line in (ROOT / ref).read_text(encoding="utf-8").splitlines() if line.strip()]
-            if sum(row.get("id") == outage["id"] for row in rows) != 1:
-                print(f"INVALID: outage release id must occur exactly once in {ref}", file=sys.stderr)
-                return 2
+    if "outageReleaseAuthorization" in acp or "oneTimeOutageReleaseExceptionRef" in profile.get("autonomy", {}):
+        print("INVALID: governed effects cannot have a local outage authorization", file=sys.stderr)
+        return 2
+    endpoint_set = acp.get("gatewayEndpointSet")
+    if not isinstance(endpoint_set, str) or not re.fullmatch(r"[a-z0-9][a-z0-9._-]{0,63}", endpoint_set):
+        print("INVALID: authorizationProvider.gatewayEndpointSet must select a named machine-local set", file=sys.stderr)
+        return 2
     if acp.get("authorizedEffectClassesMinimum") not in ("E0", "E1", "E2", "E3"):
         print("INVALID: authorizedEffectClassesMinimum must be E0..E3 (E4 is always governed)", file=sys.stderr)
         return 2
@@ -169,11 +163,9 @@ def validate_acp(profile: dict) -> int:
         return 2
     if acp.get("status") == "bound":
         board_env = ROOT / acp.get("boardEnvFile", ".agents/board.env")
-        if not board_env.exists() or "ACP_GATEWAY_URL=" not in board_env.read_text(encoding="utf-8"):
-            print("INVALID: bound authorizationProvider requires ACP_GATEWAY_URL in " + str(board_env.relative_to(ROOT)), file=sys.stderr)
-            return 2
-        if "ACP_GATEWAY_TOKEN=" in board_env.read_text(encoding="utf-8"):
-            print("INVALID: ACP_GATEWAY_TOKEN must never be written to a committed file", file=sys.stderr)
+        if board_env.exists() and any("ACP_GATEWAY_TOKEN" in line or "ACP_GATEWAY_URL" in line
+                                      for line in board_env.read_text(encoding="utf-8").splitlines()):
+            print("INVALID: endpoint URLs and ACP bearers belong in the machine-local endpoint registry and Keychain", file=sys.stderr)
             return 2
     return 0
 
@@ -224,6 +216,7 @@ def main() -> int:
     json_paths = [
         "schemas/agent-message.schema.json",
         "schemas/acp-decision.schema.json",
+        "schemas/acp-endpoint-registry.schema.json",
         "schemas/context-lock.schema.json",
         "schemas/context-sources.schema.json",
         "schemas/formal-resource-manifest.schema.json",
@@ -262,6 +255,10 @@ def main() -> int:
     rc = validate_acp(profile)
     if rc:
         return rc
+
+    local_items_check = subprocess.call([sys.executable, str(ROOT / "scripts/validate-local-work-items.py")])
+    if local_items_check:
+        return local_items_check
 
     if args.check_context:
         rc = subprocess.call([sys.executable, str(ROOT / "scripts/gen-context.py"), "--check"])

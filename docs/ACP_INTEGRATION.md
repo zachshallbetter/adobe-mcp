@@ -46,8 +46,7 @@ python3 scripts/acp.py policy                                         # candidat
 ```json
 "authorizationProvider": {
   "name": "acp-gateway",
-  "gatewayUrlEnv": "ACP_GATEWAY_URL",
-  "gatewayTokenEnv": "ACP_GATEWAY_TOKEN",
+  "gatewayEndpointSet": "production",
   "boardEnvFile": ".agents/board.env",
   "authorizedEffectClassesMinimum": "E2",
   "failClosed": true,
@@ -63,15 +62,18 @@ python3 scripts/acp.py policy                                         # candidat
 
 `contracts/acp-protected-effects.yaml` maps project effect classes and operations to ACP action names. The map is a projection of the authority model onto ACP's vocabulary; it does not add authority.
 
-Credentials:
+Machine-local endpoint configuration:
 
 ```text
-ACP_GATEWAY_URL      committed-safe; may live in .agents/board.env or the environment
-ACP_GATEWAY_TOKEN    secret; .env.local (git-ignored) or the environment; never committed, printed, or compiled into context
-.agents/board.env    committed; owner and board number for this repository
+ACP_ENDPOINT_REGISTRY  optional absolute path to the machine-local endpoint registry
+ACP_GATEWAY_TOKEN*    secrets; distinct macOS Keychain account per endpoint; never committed, printed, or compiled into context
+gatewayEndpointSet    committed profile selector, for example `production`
+.agents/board.env     committed repository and board identity; never gateway URLs or tokens
 ```
 
-`CONTEXT_SOURCES.json` excludes `.env.local`. `scripts/acp-check.py` verifies the wiring without printing the token.
+The `production` set uses the shared ordered Vercel then Titan endpoints and one explicit shared-state identity. Configure it once with `python3 scripts/acp.py endpoints configure`; see the Formal Project Bootstrap endpoint registry instructions. `scripts/acp-check.py` uses the same failover client and never prints credentials.
+
+`python3 scripts/acp-check.py --json` includes an `onboarding` object on both success and failure. Its `states` distinguish endpoint configuration and health, the required Vercel-first/Titan-second production failover, credential acceptance, repository identity, policy registration, resource authorization, and board binding. It continues independent checks after an unregistered-policy notice, so multiple blockers appear together. Each `unmet_conditions` entry names the responsible owner role and a concrete next step. A failed credential does not suppress the unauthenticated policy notice or remediation report.
 
 Optional identity for audit (never authority): `ACP_AGENT_ID`, `ACP_ACTOR_ID`, `ACP_SESSION_ID`. `ACP_REPOSITORY_OWNER`/`ACP_REPOSITORY_NAME`/`ACP_REMOTE_URL` override what is read from `origin`.
 
@@ -128,13 +130,9 @@ Every decision carries a stable `reason`. Record `decision`, `reason`, `request_
 
 ## Fail-closed rule
 
-If ACP cannot be reached, returns malformed output, or a valid decision cannot be obtained, the protected effect is **not authorized by ACP**. Treat it as `DENY` with reason `GATEWAY_UNAVAILABLE`, classify the provider failure once, and do not poll. Reads (`E0`) and isolated work (`E1`) continue; the one-time owner authorization below is a separate, explicitly bounded instrument.
+If ACP cannot be reached, returns malformed output, or a valid decision cannot be obtained, the protected effect is **not authorized by ACP**. Treat it as `DENY` with reason `GATEWAY_UNAVAILABLE`, classify the provider failure once, and do not poll. Reads (`E0`) and isolated work (`E1`) continue under a complete Ready item in `records/local-work-items.jsonl`, validated by `python3 scripts/validate-local-work-items.py`.
 
-The profile's `localOutageMode` has no time limit. It permits E0 reads, analysis and tests and E1 edits and local commits on an isolated branch or worktree under the normal Ready work-item rules. Attempt required checkpoint reports and integrity snapshots once, record failures locally, and submit fresh checkpoints and snapshots when ACP returns. These attempts are evidence, not authorization. Apart from the one-time owner authorization below, no push, protected merge, deployment, credential or policy change, or recovery is permitted without the required ACP decision. A previously issued `ALLOW` does not authorize a different or later effect. This mode ends when ACP can return a valid decision; normal authorization then resumes.
-
-### One-time owner-authorized outage release
-
-`PROJECT_PROFILE.json` records a narrow exception for the existing `adobe-mcp-suite@0.3.0` candidate, with the work item in `records/local-work-items.jsonl` and the deviation in `records/deviations.jsonl`. It is a repository-owner authorization, **not** an ACP decision or capability. It applies only while ACP is unreachable, never after a real ACP refusal or containment decision. The release worker records the release commit SHA and passing checks before any push, keeps the Homebrew formula out of that commit, follows the documented annotated-tag `release.yml` path, verifies npm and MCP Registry publication, and updates Homebrew only after checking the published tarball checksum. One reviewed follow-up commit and push may update the formula. Record both commit SHAs, the remote refs, tag, workflow run and publication receipts. The exception closes when this candidate's release is complete or ACP returns a valid response, whichever comes first. No other E2/E3 work or E4 action is authorized. ACP checkpoint failures remain recorded and fresh checkpoints and snapshots are submitted when ACP returns.
+The local ledger permits only E0/E1 actions on an isolated branch or worktree. Attempt required checkpoint reports and integrity snapshots once, record failures locally, and submit fresh checkpoints and snapshots when ACP returns. These attempts are evidence, not authorization. No push, protected merge, deployment, credential or policy change, or recovery is permitted without the required exact ACP `ALLOW`. A previously issued `ALLOW` does not authorize a different or later effect. This mode ends when ACP can return a valid decision; normal authorization then resumes.
 
 Board-read refusals (`BOARD_READ_CONTAINED`, `PROJECT_NOT_ALLOWED`, `OWNER_NOT_INSTALLED`, `PROJECTS_PERMISSION_MISSING`, `APP_NOT_CONFIGURED`, `UPSTREAM_FAILURE`) are typed blockers on the work-graph read. Surface the gateway's `error`, `detail` and `remedy` verbatim. A `BOARD_READ_CONTAINED` refusal is a containment signal, not a credential problem.
 
@@ -168,7 +166,7 @@ attempt destructive repair after a trust failure without a RECOVERY_AUTHORIZED d
 edit contracts/acp-protected-effects.yaml or the profile to reclassify an effect as unprotected
 ```
 
-A refused decision that the human wants overridden is a **deviation** (`AGENTS.md` §10) recorded in `records/deviations.jsonl`, and ACP's own policy or recovery-authorization store is the place that override is registered. A deviation record alone does not authorize the effect. The outage release above concerns ACP unavailability only; it cannot override a refusal returned by ACP.
+A refused decision that the human wants overridden is a **deviation** (`AGENTS.md` §10) recorded in `records/deviations.jsonl`, and ACP's own policy or recovery-authorization store is the place that override is registered. A deviation record alone does not authorize the effect.
 
 ## Scope of what this reaches
 

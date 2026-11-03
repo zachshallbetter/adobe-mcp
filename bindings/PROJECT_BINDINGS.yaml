@@ -16,14 +16,14 @@ concept_bindings:
     relation: "exact"
     authority: "schemas/acp-decision.schema.json"
     compatibility_effect: "authority-change"
-    notes: "ACP is the normal authorizing instrument for governed effects. The one-time owner outage release in PROJECT_PROFILE.json is a separate bounded instrument; evidence, reports and claims do not authorize."
+    notes: "ACP is the sole authorizing instrument for governed effects; evidence, reports and claims do not authorize."
   - local: "work graph"
     source: "github-projects-v2"
     imported: "ProjectsV2 board"
     relation: "equivalent"
     authority: "docs/WORK_GRAPH.md"
     compatibility_effect: "none"
-    notes: "Read through acp-gateway /internal/project-context; written through the worker's own scoped credentials. The one-time suite outage release uses records/local-work-items.jsonl while the board is unset."
+    notes: "Read through acp-gateway /internal/project-context; written through the worker's own scoped credentials. The local ledger supports E0/E1 only while the board is unavailable."
 authority_bindings:
   - effect: "git.protected_ref.update"
     holder: "acp-gateway:decision"
@@ -56,18 +56,10 @@ provider_bindings:
   telemetry: "acp-gateway"
 
 acp:
-  gateway_url_env: "ACP_GATEWAY_URL"
-  gateway_token_env: "ACP_GATEWAY_TOKEN"
+  gateway_endpoint_set: "production"
   board_env_file: ".agents/board.env"
   integration: "docs/ACP_INTEGRATION.md"
   action_map: "contracts/acp-protected-effects.yaml"
   fail_closed: true
 
 deviations: []
-outage_release:
-  id: "adobe-mcp-suite-0.3.0-acp-outage"
-  authority: "repository owner explicit instruction"
-  work_item: "records/local-work-items.jsonl"
-  deviation: "records/deviations.jsonl"
-  scope: "existing adobe-mcp-suite@0.3.0 candidate only"
-  closes: "release complete or first valid ACP response"

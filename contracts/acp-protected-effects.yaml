@@ -2,8 +2,8 @@
 # See docs/ACP_INTEGRATION.md. This file maps; it does not grant.
 # Editing it to reclassify an effect as unprotected is a policy.modify
 # effect and is refused by ACP without the administrative credential.
-# The one-time owner-authorized outage release in PROJECT_PROFILE.json is a
-# separate instrument; it does not change these ACP action classifications.
+# Every governed action still requires an exact ACP ALLOW, including during
+# provider outages; local E0/E1 work is described in docs/WORK_GRAPH.md.
 
 format: "1"
 provider: acp-gateway

@@ -26,9 +26,10 @@ Exit codes for `authorize`: 0 ALLOW, 11 DENY, 12 AUTH_REQUIRED,
 17 VERIFY_RECOVERY, 2 local configuration missing. Every other command:
 0 accepted, 2 configuration, 3 gateway refused, 4 unreachable, 5 not governed.
 
-The gateway token is read from the environment or .env.local and is never
-printed or recorded. A capability_token is printed (the next step needs it) but
-never written to records/.
+The gateway token is read from the environment or .env.local, then from the
+owner's macOS Keychain when available; it is never printed or recorded. The
+admin credential is never loaded from Keychain implicitly. A capability_token
+is printed (the next step needs it) but never written to records/.
 """
 
 from __future__ import annotations
@@ -37,24 +38,45 @@ import argparse
 import hashlib
 import json
 import os
+import platform
 import subprocess
 import sys
+import time
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.error import HTTPError, URLError
-from urllib.parse import urlencode
-from urllib.request import Request, urlopen
+from urllib.parse import urlencode, urlsplit
+from urllib.request import HTTPRedirectHandler, Request, build_opener
+
+import acp_override
+import acp_endpoint_registry
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip() if (ROOT / "VERSION").exists() else "unknown"
+PROJECT_ROOT = Path.cwd().resolve()
+KEYCHAIN_SERVICE = "ACP Gateway Production"
+
+
+class _NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
+_HTTP = build_opener(_NoRedirect())
+MAX_HTTP_RESPONSE_BYTES = 8 * 1024 * 1024
+TRANSIENT_READ_ERRORS = frozenset({"UPSTREAM_FAILURE", "TEMPORARY", "SERVICE_UNAVAILABLE"})
+HARD_STOP_READINESS_ERRORS = frozenset({"APP_NOT_CONFIGURED", "POLICY_INVALID", "SECURITY_STATE_UNAVAILABLE",
+                                       "STATE_STORE_UNAVAILABLE", "INTEGRITY_INVALID", "INTEGRITY_MISMATCH",
+                                       "REVERIFY_REQUIRED", "QUARANTINED", "LOCKED", "VERIFY_RECOVERY"})
 
 DECISIONS = ("ALLOW", "DENY", "AUTH_REQUIRED", "REVERIFY_REQUIRED", "QUARANTINE",
              "LOCKED", "RECOVERY_AUTHORIZED", "VERIFY_RECOVERY")
 EXIT = {"ALLOW": 0, "DENY": 11, "AUTH_REQUIRED": 12, "REVERIFY_REQUIRED": 13, "QUARANTINE": 14,
         "LOCKED": 15, "RECOVERY_AUTHORIZED": 16, "VERIFY_RECOVERY": 17}
 # E0: never governed, so ACP's answer for them is informational.
-LOCAL_ACTIONS = frozenset({"repository.read", "source.inspect", "local.analysis", "local.test"})
+LOCAL_ACTIONS = acp_override.LOCAL_ACTIONS
+ADMIN_ACTIONS = frozenset({"policy.modify", "credential.modify"})
 REQUIRED = ("decision", "reason", "action", "request_id", "evaluated_at")
 CHECKPOINTS = ("SESSION_START", "SESSION_RESUME", "PRE_CONTROLLED_OPERATION", "PRE_COMMIT",
                "PRE_PUSH", "PRE_MERGE", "PRE_DEPLOY", "POST_RECOVERY")
@@ -72,7 +94,10 @@ CONTROL_ARTIFACTS = (
     ("docs/ACP_INTEGRATION.md", "control_instruction", True),
     (".agents/board.env", "repository_identity", False),
     ("scripts/acp.py", "client_control", True),
+    ("scripts/acp_endpoint_registry.py", "client_control", True),
+    ("schemas/acp-endpoint-registry.schema.json", "schema", True),
     ("scripts/acp-check.py", "client_control", True),
+    ("scripts/acp_override.py", "client_control", True),
     ("scripts/upgrade-project.py", "client_control", True),
     ("scripts/reconcile-project.py", "client_control", True),
 )
@@ -108,10 +133,29 @@ def load_env_file(path: Path) -> dict[str, str]:
 
 def git(*args: str) -> str | None:
     try:
-        return subprocess.check_output(["git", "-C", str(ROOT), *args], text=True,
+        return subprocess.check_output(["git", "-C", str(PROJECT_ROOT), *args], text=True,
                                        stderr=subprocess.DEVNULL).strip() or None
     except Exception:
         return None
+
+
+def keychain_secret(account: str, enabled: bool) -> str:
+    """Read the gateway bearer from the owner's macOS Keychain without printing it."""
+    if (not enabled or platform.system() != "Darwin"
+            or not (account == "ACP_GATEWAY_TOKEN" or account.startswith("ACP_GATEWAY_TOKEN_"))):
+        return ""
+    try:
+        result = subprocess.run(
+            ["security", "find-generic-password", "-s", KEYCHAIN_SERVICE,
+             "-a", account, "-w"],
+            capture_output=True, text=True, timeout=3, check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    value = result.stdout.rstrip("\r\n") if result.returncode == 0 else ""
+    if not value or len(value) > 4096 or any(char.isspace() for char in value):
+        return ""
+    return value
 
 
 def owner_and_name(remote: str | None) -> tuple[str | None, str | None]:
@@ -126,35 +170,90 @@ def owner_and_name(remote: str | None) -> tuple[str | None, str | None]:
 
 def settings() -> dict:
     profile = {}
-    if (ROOT / "PROJECT_PROFILE.json").exists():
-        profile = json.loads((ROOT / "PROJECT_PROFILE.json").read_text(encoding="utf-8"))
+    if (PROJECT_ROOT / "PROJECT_PROFILE.json").exists():
+        profile = json.loads((PROJECT_ROOT / "PROJECT_PROFILE.json").read_text(encoding="utf-8"))
     acp = profile.get("authorizationProvider", {}) or {}
     env: dict[str, str] = {}
-    env.update(load_env_file(ROOT / acp.get("boardEnvFile", ".agents/board.env")))
-    env.update(load_env_file(ROOT / ".env.local"))
+    env.update(load_env_file(PROJECT_ROOT / acp.get("boardEnvFile", ".agents/board.env")))
+    env.update(load_env_file(PROJECT_ROOT / ".env.local"))
     env.update({k: v for k, v in os.environ.items() if k.startswith(("ACP_", "GH_PROJECT_"))})
     board = acp.get("board") or {}
     remote = env.get("ACP_REMOTE_URL") or git("remote", "get-url", "origin")
-    owner, name = owner_and_name(remote)
+    remote_owner, remote_name = owner_and_name(remote)
+    keychain_enabled = env.get("ACP_KEYCHAIN_LOOKUP", "1").lower() not in ("0", "false", "no")
+    endpoint_set = ""
+    endpoint_specs = []
+    endpoint_problems = []
+    machine_registry_path = None
+    try:
+        machine_registry_path = str(acp_endpoint_registry.registry_path(env))
+    except acp_endpoint_registry.EndpointRegistryError as exc:
+        endpoint_problems.append(str(exc))
+    try:
+        endpoint_set, endpoint_specs = acp_endpoint_registry.resolve(acp, env)
+    except acp_endpoint_registry.EndpointRegistryError as exc:
+        endpoint_problems.append(str(exc))
+    endpoints = []
+    missing_accounts = []
+    admin_token = env.get(acp.get("adminTokenEnv", "ACP_POLICY_ADMIN_TOKEN"), "")
+    for index, spec in enumerate(endpoint_specs):
+        account = spec["keychain_account"]
+        token = env.get(account) or keychain_secret(account, keychain_enabled)
+        if not token:
+            missing_accounts.append(account)
+            continue
+        endpoints.append({"name": spec["name"], "url": spec["url"], "token": token,
+                          "token_env": account, "local_only": spec["local_only"],
+                          "state_authority_id": spec.get("state_authority_id"),
+                          "admin_token": admin_token if index == 0 else ""})
+    if endpoint_specs and not endpoints and not endpoint_problems:
+        endpoint_problems.append("no endpoint in the selected set has its own bearer; configure Keychain accounts: "
+                                 + ", ".join(missing_accounts))
+    owner_override = env.get("ACP_REPOSITORY_OWNER")
+    name_override = env.get("ACP_REPOSITORY_NAME")
+    identity_error = None
+    if remote:
+        if owner_override and remote_owner and owner_override.lower() != remote_owner.lower():
+            identity_error = "ACP_REPOSITORY_OWNER conflicts with ACP_REMOTE_URL or origin"
+        elif name_override and remote_name and name_override.lower() != remote_name.lower():
+            identity_error = "ACP_REPOSITORY_NAME conflicts with ACP_REMOTE_URL or origin"
+        owner, name = remote_owner, remote_name
+    else:
+        owner, name = owner_override, name_override
     return {
-        "url": (env.get(acp.get("gatewayUrlEnv", "ACP_GATEWAY_URL")) or "").rstrip("/"),
-        "token": env.get(acp.get("gatewayTokenEnv", "ACP_GATEWAY_TOKEN")) or "",
-        "token_env": acp.get("gatewayTokenEnv", "ACP_GATEWAY_TOKEN"),
+        "url": endpoints[0]["url"] if endpoints else "",
+        "token": endpoints[0]["token"] if endpoints else "",
+        "endpoints": endpoints,
+        "endpoint_problems": endpoint_problems,
+        "secrets": [secret for endpoint in endpoints for secret in
+                    (endpoint["token"], endpoint["admin_token"]) if secret],
+        "token_env": endpoints[0]["token_env"] if endpoints else
+                     (endpoint_specs[0]["keychain_account"] if endpoint_specs else ""),
+        "endpoint_set": endpoint_set,
+        "machine_registry_path": machine_registry_path,
+        "admin_token": next((endpoint["admin_token"] for endpoint in endpoints
+                             if endpoint["admin_token"]), ""),
         "fail_closed": acp.get("failClosed", True) is not False,
         "board_owner": env.get("ACP_BOARD_OWNER") or env.get("GH_PROJECT_OWNER") or board.get("owner"),
         "board_number": env.get("ACP_BOARD_NUMBER") or env.get("GH_PROJECT_NUMBER") or board.get("number"),
         "owner": env.get("ACP_REPOSITORY_OWNER") or owner,
-        "name": env.get("ACP_REPOSITORY_NAME") or name,
+        "name": name,
+        "identity_error": identity_error,
         "remote": remote,
         "agent_id": env.get("ACP_AGENT_ID") or "fpb-agent",
         "actor_id": env.get("ACP_ACTOR_ID"),
         "session_id": env.get("ACP_SESSION_ID"),
         "project_id": profile.get("projectId"),
+        "project_root": str(PROJECT_ROOT),
+        "branch": git("symbolic-ref", "--quiet", "--short", "HEAD"),
     }
 
 
 def scrub(text: str, cfg: dict) -> str:
-    return text.replace(cfg["token"], "<redacted>") if cfg.get("token") else text
+    for secret in set(cfg.get("secrets", ())) | {cfg.get("token"), cfg.get("admin_token")}:
+        if secret:
+            text = text.replace(secret, "<redacted>")
+    return text
 
 
 # ------------------------------------------------------------------ transport
@@ -163,27 +262,147 @@ class Unreachable(Exception):
     pass
 
 
-def call(cfg: dict, method: str, path: str, body: dict | None = None, auth: bool = True,
-         timeout: float = 15.0) -> tuple[int, object]:
+class ResponseRejected(Unreachable):
+    """A protocol or integrity failure that must not be hidden by failover."""
+
+
+def _http_call(endpoint: dict, method: str, path: str, body: dict | None = None,
+               auth: bool = True, admin_auth: bool = False,
+               timeout: float = 15.0, idempotency_key: str | None = None) -> tuple[int, object]:
     headers = {"Accept": "application/json", "User-Agent": f"fpb-acp/{VERSION}"}
     data = None
     if body is not None:
         data = json.dumps(body, separators=(",", ":")).encode()
+        if len(data) > MAX_HTTP_RESPONSE_BYTES:
+            raise ResponseRejected("request exceeds the 8 MiB ACP client limit")
         headers["Content-Type"] = "application/json"
     if auth:
-        headers["Authorization"] = "Bearer " + cfg["token"]
-    request = Request(cfg["url"] + path, data=data, method=method, headers=headers)
+        headers["Authorization"] = "Bearer " + endpoint["token"]
+    if admin_auth:
+        headers["X-ACP-Admin-Authorization"] = "Bearer " + endpoint["admin_token"]
+    if idempotency_key:
+        headers["Idempotency-Key"] = idempotency_key
+    request = Request(endpoint["url"] + path, data=data, method=method, headers=headers)
     try:
-        with urlopen(request, timeout=timeout) as response:
-            status, raw = response.status, response.read().decode("utf-8", "replace")
+        with _HTTP.open(request, timeout=timeout) as response:
+            status, raw = response.status, response.read(MAX_HTTP_RESPONSE_BYTES + 1)
     except HTTPError as exc:
-        status, raw = exc.code, exc.read().decode("utf-8", "replace")
+        status, raw = exc.code, exc.read(MAX_HTTP_RESPONSE_BYTES + 1)
     except (URLError, TimeoutError, OSError) as exc:
         raise Unreachable(str(getattr(exc, "reason", exc))) from exc
+    if len(raw) > MAX_HTTP_RESPONSE_BYTES:
+        raise ResponseRejected("ACP response exceeds the 8 MiB client limit")
+    raw = raw.decode("utf-8", "replace")
     try:
         return status, json.loads(raw)
     except json.JSONDecodeError:
         return status, raw
+
+
+def select_endpoint(cfg: dict, timeout: float = 15.0, admin: bool = False,
+                    exclude: set[str] | None = None) -> dict:
+    deadline = time.monotonic() + timeout
+    exclude = exclude or set()
+    endpoints = [item for item in cfg.get("endpoints", [])
+                 if item["name"] not in exclude and (not admin or item.get("admin_token"))]
+    if not endpoints:
+        raise Unreachable("no configured ACP endpoint has the required credentials")
+    failures = []
+    for endpoint in endpoints:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            break
+        try:
+            status, body = _http_call(endpoint, "GET", "/ready", auth=False,
+                                      timeout=min(remaining, 2.0))
+        except ResponseRejected:
+            raise
+        except Unreachable:
+            failures.append(endpoint["name"])
+            continue
+        if (status == 200 and isinstance(body, dict) and body.get("status") == "ready"
+                and body.get("storage") == "postgres"):
+            expected_state_id = endpoint.get("state_authority_id")
+            if expected_state_id and body.get("state_authority_id") != expected_state_id:
+                raise ResponseRejected(
+                    f"ACP endpoint {endpoint['name']} reports a different or missing shared state authority")
+            capability = body.get("idempotency")
+            endpoint["idempotency_routes"] = (
+                set(capability["routes"])
+                if isinstance(capability, dict) and capability.get("version") == 1
+                and (not expected_state_id or capability.get("state_authority_id") == expected_state_id)
+                and isinstance(capability.get("routes"), list)
+                and all(isinstance(route, str) and route.startswith("/")
+                        for route in capability["routes"])
+                and len(set(capability["routes"])) == len(capability["routes"])
+                else set()
+            )
+            cfg["active_endpoint"] = endpoint["name"]
+            return endpoint
+        if status in (401, 403) or (isinstance(body, dict) and
+                             (body.get("decision") in DECISIONS
+                              or body.get("error") in HARD_STOP_READINESS_ERRORS)):
+            raise ResponseRejected(f"ACP endpoint {endpoint['name']} rejected readiness or reported a control failure")
+        if status >= 500 and (not isinstance(body, dict)
+                              or body.get("error") not in TRANSIENT_READ_ERRORS):
+            raise ResponseRejected(f"ACP endpoint {endpoint['name']} returned an unclassified readiness failure")
+        failures.append(endpoint["name"])
+    raise Unreachable("no configured ACP endpoint reports PostgreSQL readiness (checked: "
+                      + ", ".join(failures) + ")")
+
+
+def call(cfg: dict, method: str, path: str, body: dict | None = None, auth: bool = True,
+         timeout: float = 15.0) -> tuple[int, object]:
+    deadline = time.monotonic() + timeout
+    endpoint = select_endpoint(cfg, timeout=max(0.01, deadline - time.monotonic()))
+    method = method.upper()
+    idempotency_key = (uuid.uuid4().hex
+                       if method == "POST" and path in endpoint.get("idempotency_routes", set()) else None)
+    excluded = set()
+    while True:
+        try:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise Unreachable("ACP request deadline exceeded")
+            result = _http_call(endpoint, method, path, body, auth=auth, timeout=remaining,
+                                idempotency_key=idempotency_key)
+        except ResponseRejected:
+            raise
+        except Unreachable:
+            if method != "GET" and not idempotency_key:
+                raise
+            excluded.add(endpoint["name"])
+            if len(excluded) >= len(cfg.get("endpoints", [])):
+                raise
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                raise Unreachable("ACP request deadline exceeded")
+            endpoint = select_endpoint(cfg, timeout=remaining, exclude=excluded)
+            continue
+        status, reply = result
+        transient = (status in (502, 503, 504) and isinstance(reply, dict)
+                     and reply.get("decision") not in DECISIONS
+                     and reply.get("error") in TRANSIENT_READ_ERRORS)
+        if (method != "GET" and not (method == "POST" and idempotency_key and transient)) or not transient:
+            return result
+        excluded.add(endpoint["name"])
+        if len(excluded) >= len(cfg.get("endpoints", [])):
+            return result
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            return result
+        endpoint = select_endpoint(cfg, timeout=remaining, exclude=excluded)
+
+
+def call_admin(cfg: dict, path: str, body: dict, timeout: float = 15.0) -> tuple[int, object]:
+    if not cfg.get("endpoints") or not any(item.get("admin_token") for item in cfg["endpoints"]):
+        raise ValueError("ACP administrative operations require ACP_GATEWAY_TOKEN and ACP_POLICY_ADMIN_TOKEN")
+    deadline = time.monotonic() + timeout
+    endpoint = select_endpoint(cfg, timeout=max(0.01, deadline - time.monotonic()), admin=True)
+    remaining = deadline - time.monotonic()
+    if remaining <= 0:
+        raise Unreachable("ACP request deadline exceeded")
+    return _http_call(endpoint, "POST", path, body, admin_auth=True, timeout=remaining)
 
 
 def principal(cfg: dict) -> dict:
@@ -203,10 +422,12 @@ def resource(cfg: dict, ref: str | None = None) -> dict:
 
 
 def require(cfg: dict, repository: bool = False) -> str | None:
-    if not cfg["url"]:
-        return "ACP_GATEWAY_URL is not set (environment, .env.local or .agents/board.env)"
-    if not cfg["token"]:
-        return f"{cfg['token_env']} is not set: LOCAL_GATEWAY_CREDENTIAL_MISSING (a setup blocker)"
+    if cfg.get("identity_error"):
+        return cfg["identity_error"]
+    if cfg.get("endpoint_problems"):
+        return "; ".join(cfg["endpoint_problems"])
+    if not cfg.get("endpoints"):
+        return "no ACP endpoint has a URL and its own bearer; configure the selected machine endpoint set"
     if repository and not (cfg["owner"] and cfg["name"]):
         return "repository owner/name unknown: set an origin remote or ACP_REPOSITORY_OWNER/NAME"
     return None
@@ -217,7 +438,7 @@ def emit(value: object, cfg: dict, stream=sys.stdout) -> None:
 
 
 def record_evidence(entry: dict) -> None:
-    path = ROOT / "records" / "evidence.jsonl"
+    path = PROJECT_ROOT / "records" / "evidence.jsonl"
     path.parent.mkdir(parents=True, exist_ok=True)
     entry = {k: v for k, v in entry.items() if k not in ("capability_token", "capability")}
     with path.open("a", encoding="utf-8") as fh:
@@ -268,12 +489,26 @@ def dispose(action: str, asked: dict, status: int, body: object, fail_closed: bo
 
 def cmd_authorize(args, cfg) -> int:
     problem = require(cfg, repository=True)
+    admin_action = args.action in ADMIN_ACTIONS
+    if admin_action and not cfg.get("admin_token"):
+        print("ACP_POLICY_ADMIN_TOKEN is required for this administrative action.", file=sys.stderr)
+        return 2
+    environment = args.environment or acp_override.inferred_environment(args.action)
+    if not acp_override.valid_action_environment(args.action, environment):
+        print(f"{args.action} cannot be authorized in environment {environment}.", file=sys.stderr)
+        return 2
     context = {k: v for k, v in (("ref", args.ref), ("old_sha", args.old_sha),
                                  ("new_sha", args.new_sha)) if v}
+    # The deployed ACP API does not accept environment on ordinary decisions.
+    # Keep sending it only when required to scope a shared owner override.
+    if args.owner_override_id:
+        context["environment"] = environment
     if args.force:
         context["force"] = True
     if args.recovery_authorization_id:
         context["recovery_authorization_id"] = args.recovery_authorization_id
+    if args.owner_override_id:
+        context["owner_override_id"] = args.owner_override_id
     if problem:
         decision = synthetic(args.action, "GATEWAY_UNAVAILABLE", problem, local_setup=True)
     else:
@@ -290,7 +525,10 @@ def cmd_authorize(args, cfg) -> int:
         if args.summary:
             request["request_provenance"] = {"source": args.provenance, "request_summary": args.summary}
         try:
-            status, body = call(cfg, "POST", "/internal/authorize", request, timeout=args.timeout)
+            if admin_action:
+                status, body = call_admin(cfg, "/internal/authorize", request, args.timeout)
+            else:
+                status, body = call(cfg, "POST", "/internal/authorize", request, timeout=args.timeout)
             decision = dispose(args.action, context, status, body, cfg["fail_closed"])
         except Unreachable as exc:
             decision = synthetic(args.action, "GATEWAY_UNAVAILABLE", f"unreachable: {exc}")
@@ -298,6 +536,8 @@ def cmd_authorize(args, cfg) -> int:
         record_evidence({"gate": "acp-decision", "type": "acp_authorization", "disposition": "Observed",
                          "observedAt": datetime.now(timezone.utc).isoformat(),
                          "workItem": args.work_item, "context": context,
+                         "gateway_endpoint": cfg.get("active_endpoint"),
+                         "gateway_endpoint_set": cfg.get("endpoint_set"),
                          **{k: decision.get(k) for k in ("decision", "code", "reason", "action", "request_id",
                                                          "policy_id", "policy_version", "repository_trust",
                                                          "authorization_state", "incident_id", "synthetic")}})
@@ -340,7 +580,7 @@ def cmd_report(args, cfg) -> int:
 
 
 def observe(path: str) -> dict:
-    target = ROOT / path
+    target = PROJECT_ROOT / path
     if target.is_symlink():
         return {"path": path, "state": "present", "symlink": True}
     if not target.exists():
@@ -379,8 +619,14 @@ def token_from(args) -> str | None:
 
 def cmd_notice(args, cfg) -> int:
     """Is this repository governed? Unauthenticated, like the gateway endpoint."""
+    if cfg.get("identity_error"):
+        print(cfg["identity_error"], file=sys.stderr)
+        return 2
+    if cfg.get("endpoint_problems"):
+        print("; ".join(cfg["endpoint_problems"]), file=sys.stderr)
+        return 2
     if not cfg["url"]:
-        print("ACP_GATEWAY_URL is not set (environment, .env.local or .agents/board.env)", file=sys.stderr)
+        print("the selected ACP endpoint set has no configured URL and Keychain bearer", file=sys.stderr)
         return 2
     if not (cfg["owner"] and cfg["name"]):
         print("repository owner/name unknown: set an origin remote or ACP_REPOSITORY_OWNER/NAME", file=sys.stderr)
@@ -427,12 +673,45 @@ def cmd_recovery_complete(args, cfg) -> int:
 
 def cmd_board(args, cfg) -> int:
     problem = require(cfg)
-    if problem or not (cfg["board_owner"] and cfg["board_number"]):
+    owner = args.owner or cfg["board_owner"]
+    number = args.project or cfg["board_number"]
+    if not problem and number and (not isinstance(number, str) or not number.isdigit()):
+        problem = "board number must be a positive integer"
+    if problem or not (owner and number):
         print(problem or "no board bound (.agents/board.env ACP_BOARD_OWNER/ACP_BOARD_NUMBER)", file=sys.stderr)
         return 2
     try:
         status, reply = call(cfg, "GET", "/internal/project-context?" + urlencode(
-            {"owner": cfg["board_owner"], "project": cfg["board_number"]}), timeout=max(args.timeout, 60))
+            {"owner": owner, "project": number}), timeout=max(args.timeout, 60))
+    except Unreachable as exc:
+        print(f"ACP unreachable: {exc}", file=sys.stderr)
+        return 4
+    emit(reply, cfg, sys.stdout if status == 200 else sys.stderr)
+    return 0 if status == 200 else 3
+
+
+def cmd_projects(args, cfg) -> int:
+    problem = require(cfg)
+    if problem:
+        print(problem, file=sys.stderr)
+        return 2
+    path = "/internal/projects" + ("?" + urlencode({"owner": args.owner}) if args.owner else "")
+    try:
+        status, reply = call(cfg, "GET", path, timeout=max(args.timeout, 60))
+    except Unreachable as exc:
+        print(f"ACP unreachable: {exc}", file=sys.stderr)
+        return 4
+    emit(reply, cfg, sys.stdout if status == 200 else sys.stderr)
+    return 0 if status == 200 else 3
+
+
+def cmd_installations(args, cfg) -> int:
+    problem = require(cfg)
+    if problem:
+        print(problem, file=sys.stderr)
+        return 2
+    try:
+        status, reply = call(cfg, "GET", "/internal/installations", timeout=max(args.timeout, 60))
     except Unreachable as exc:
         print(f"ACP unreachable: {exc}", file=sys.stderr)
         return 4
@@ -442,6 +721,9 @@ def cmd_board(args, cfg) -> int:
 
 def cmd_policy(args, cfg) -> int:
     """The candidate an operator registers with ACP. This file grants nothing."""
+    if cfg.get("identity_error"):
+        print(cfg["identity_error"], file=sys.stderr)
+        return 2
     if not (cfg["owner"] and cfg["name"]):
         print("repository owner/name unknown: set an origin remote or ACP_REPOSITORY_OWNER/NAME", file=sys.stderr)
         return 2
@@ -472,18 +754,160 @@ def cmd_policy(args, cfg) -> int:
     return 0
 
 
+def cmd_endpoints(args, cfg) -> int:
+    path_value = cfg.get("machine_registry_path")
+    if not path_value:
+        print("ACP endpoint registry path is invalid", file=sys.stderr)
+        return 2
+    path = Path(path_value)
+    try:
+        if args.endpoint_operation == "configure":
+            entries = [{"name": name, "url": url, "keychainAccount": account,
+                        "localOnly": args.local_only}
+                       for name, url, account in args.endpoint]
+            registry = acp_endpoint_registry.configure_registry(
+                path, args.set_name, entries, shared_state_id=args.shared_state_id,
+                replace_set=args.replace_set)
+        else:
+            registry = acp_endpoint_registry.read_registry(path)
+    except acp_endpoint_registry.EndpointRegistryError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+    output = {"registry": str(path), "formatVersion": registry["formatVersion"],
+              "endpointSets": registry["endpointSets"]}
+    print(json.dumps(output, indent=2, sort_keys=True))
+    return 0
+
+
+def cmd_override(args, cfg) -> int:
+    if not (cfg.get("project_id") and cfg.get("owner") and cfg.get("name")):
+        print("local override requires a project profile and canonical repository identity", file=sys.stderr)
+        return 2
+    try:
+        if args.operation == "shared-grant":
+            if cfg.get("identity_error"):
+                raise ValueError(cfg["identity_error"])
+            if not cfg.get("url"):
+                raise ValueError("the selected ACP endpoint set is not configured")
+            if args.scope == "branch":
+                if not cfg.get("branch"):
+                    raise ValueError("branch-scoped override requires a checked-out branch")
+                ref = "refs/heads/" + cfg["branch"]
+            else:
+                ref = "*"
+            if args.all_actions == bool(args.action):
+                raise ValueError("choose exactly one of --all-actions or one or more --action values")
+            if not cfg.get("remote"):
+                raise ValueError("shared owner overrides require ACP_REMOTE_URL or origin")
+            payload = {"resource": {"owner": cfg["owner"], "name": cfg["name"],
+                                    "canonical_remote": cfg["remote"]},
+                       "ref": ref, "environment": args.environment,
+                       "actions": ["*"] if args.all_actions else sorted(set(args.action)),
+                       "expires_in": args.expires_in, "max_uses": args.max_uses,
+                       "authorized_by": args.authorized_by, "reason": args.reason}
+            status, reply = call_admin(cfg, "/internal/overrides", payload, args.timeout)
+            if status != 201:
+                emit(reply, cfg, sys.stderr)
+                return 3
+            record_evidence({"gate": "acp-owner-override", "type": "shared_owner_override",
+                             "disposition": "Registered", "observedAt": reply["created_at"],
+                             "detail": {k: reply[k] for k in
+                                        ("authorization_id", "resource", "ref", "environment", "actions",
+                                         "max_uses", "expires_at", "authorized_by", "reason")}})
+            emit(reply, cfg)
+            return 0
+        if args.operation == "shared-revoke":
+            if not cfg.get("url"):
+                raise ValueError("the selected ACP endpoint set is not configured")
+            status, reply = call_admin(cfg, "/internal/overrides/revoke",
+                                       {"authorization_id": args.override_id,
+                                        "authorized_by": args.authorized_by,
+                                        "reason": args.reason}, args.timeout)
+            if status != 200:
+                emit(reply, cfg, sys.stderr)
+                return 3
+            record_evidence({"gate": "acp-owner-override", "type": "shared_owner_override",
+                             "disposition": "Revoked", "observedAt": reply["revoked_at"],
+                             "detail": reply})
+            emit(reply, cfg)
+            return 0
+        if args.operation == "grant":
+            if args.scope == "branch" and not cfg.get("branch"):
+                raise ValueError("branch-scoped override requires a checked-out branch")
+            record = acp_override.grant(
+                project_id=cfg["project_id"], owner=cfg["owner"], repository=cfg["name"],
+                branch=cfg["branch"] if args.scope == "branch" else None,
+                environment=args.environment, reason=args.reason, expires_in=args.expires_in,
+                authorized_by=args.authorized_by)
+            record_evidence({"gate": "acp-owner-override", "type": "local_owner_override",
+                             "disposition": "Authorized", "observedAt": record["created_at"],
+                             "detail": {k: record[k] for k in
+                                        ("override_id", "project_id", "repository", "branch",
+                                         "environment", "actions", "reason", "authorized_by", "expires_at")}})
+            print(json.dumps(record, indent=2, sort_keys=True))
+            return 0
+        if args.operation == "revoke":
+            record = acp_override.revoke(args.override_id, authorized_by=args.authorized_by,
+                                         reason=args.reason or "owner revoked")
+            record_evidence({"gate": "acp-owner-override", "type": "local_owner_override",
+                             "disposition": "Revoked", "observedAt": record["revoked_at"],
+                             "detail": record})
+            print(json.dumps(record, indent=2, sort_keys=True))
+            return 0
+        events = acp_override._read_events(acp_override.ledger_path()) if acp_override.ledger_path() else []
+        print(json.dumps(events, indent=2, sort_keys=True))
+        return 0
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        return 2
+    except Unreachable as exc:
+        print(f"ACP unreachable: {exc}", file=sys.stderr)
+        return 4
+
+
+def apply_local_override(args, cfg, record) -> int:
+    environment = getattr(args, "environment", "local")
+    action = getattr(args, "action", None)
+    detail = {"override_id": record["override_id"], "environment": environment,
+              "branch": cfg.get("branch"), "expires_at": record["expires_at"]}
+    if args.command == "authorize":
+        decision = {"decision": "ALLOW", "code": "A0", "reason": "OWNER_LOCAL_OVERRIDE",
+                    "action": action, "action_class": "local", "request_id": record["override_id"],
+                    "evaluated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                    "authorized_action": {"action": action, "ref": args.ref,
+                                          "old_sha": args.old_sha, "new_sha": args.new_sha},
+                    "capability": None, "capability_token": None,
+                    "policy_effect": "LOCAL_OWNER_OVERRIDE", "owner_override": detail}
+        record_evidence({"gate": "acp-owner-override", "type": "local_owner_override_use",
+                         "disposition": "Authorized", "observedAt": decision["evaluated_at"],
+                         "workItem": args.work_item if args.record else None,
+                         "detail": {**detail, "action": action, "ref": args.ref}})
+        emit(decision, cfg)
+        return 0
+    print("ACP local check skipped under owner override " + record["override_id"] +
+          " (expires " + record["expires_at"] + ")")
+    record_evidence({"gate": "acp-owner-override", "type": "local_owner_override_use",
+                     "disposition": "Authorized", "observedAt": datetime.now(timezone.utc).isoformat(),
+                     "detail": {**detail, "command": args.command}})
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    parser.add_argument("--project-root", type=Path, default=Path.cwd(),
+                        help="Git worktree whose identity and ACP configuration this command uses")
     parser.add_argument("--timeout", type=float, default=15.0)
     sub = parser.add_subparsers(dest="command", required=True)
 
     p = sub.add_parser("authorize", help="obtain a decision for one governed effect")
     p.add_argument("--action", required=True)
+    p.add_argument("--environment", choices=("local", "preview", "remote", "production"))
     p.add_argument("--ref")
     p.add_argument("--old-sha")
     p.add_argument("--new-sha")
     p.add_argument("--force", action="store_true")
     p.add_argument("--recovery-authorization-id")
+    p.add_argument("--owner-override-id", help="use an active shared remote owner override grant")
     p.add_argument("--work-item", help="recorded with the decision")
     p.add_argument("--summary", help="bounded summary of why (never the prompt)")
     p.add_argument("--provenance", default="automation",
@@ -494,6 +918,7 @@ def main() -> int:
     p.set_defaults(fn=cmd_authorize)
 
     p = sub.add_parser("report", help="telemetry; never authorizes")
+    p.add_argument("--environment", choices=("local", "preview"), default="local")
     p.add_argument("--event", required=True)
     p.add_argument("--checkpoint", choices=CHECKPOINTS)
     p.add_argument("--action")
@@ -503,6 +928,7 @@ def main() -> int:
     p.set_defaults(fn=cmd_report)
 
     p = sub.add_parser("snapshot", help="observed control-artifact state at a checkpoint")
+    p.add_argument("--environment", choices=("local", "preview"), default="local")
     p.add_argument("--checkpoint", required=True, choices=CHECKPOINTS)
     p.add_argument("--path", action="append", help="default: the bootstrap's control artifacts")
     p.set_defaults(fn=cmd_snapshot)
@@ -518,11 +944,22 @@ def main() -> int:
         p.set_defaults(fn=fn)
 
     p = sub.add_parser("notice", help="is this repository governed (exit 5 if not)")
+    p.add_argument("--environment", choices=("local", "preview"), default="local")
     p.add_argument("--allow-ungoverned", action="store_true")
     p.set_defaults(fn=cmd_notice)
 
     p = sub.add_parser("board", help="read the bound board through ACP")
+    p.add_argument("--environment", choices=("local", "preview"), default="local")
+    p.add_argument("--owner", help="override the bound board owner for this read")
+    p.add_argument("--project", help="override the bound board number for this read")
     p.set_defaults(fn=cmd_board)
+
+    p = sub.add_parser("projects", help="list boards visible through ACP")
+    p.add_argument("--owner", help="limit to one GitHub account")
+    p.set_defaults(fn=cmd_projects)
+
+    p = sub.add_parser("installations", help="list GitHub accounts visible through ACP")
+    p.set_defaults(fn=cmd_installations)
 
     p = sub.add_parser("policy", help="emit the candidate ACP policy for this repository")
     p.add_argument("--policy-id")
@@ -531,8 +968,94 @@ def main() -> int:
     p.add_argument("--no-manifest", action="store_true")
     p.set_defaults(fn=cmd_policy)
 
+    p = sub.add_parser("endpoints", help="inspect or configure the machine-local ACP endpoint registry")
+    endpoint_ops = p.add_subparsers(dest="endpoint_operation", required=True)
+    listing = endpoint_ops.add_parser("list", help="show endpoint names and URLs, never bearer values")
+    listing.set_defaults(fn=cmd_endpoints)
+    configure = endpoint_ops.add_parser("configure", help="add one ordered endpoint set without storing credentials")
+    configure.add_argument("--set-name", required=True)
+    configure.add_argument("--endpoint", action="append", nargs=3, required=True,
+                           metavar=("NAME", "HTTPS_URL", "KEYCHAIN_ACCOUNT"))
+    configure.add_argument("--local-only", action="store_true",
+                           help="require every endpoint in this set to be loopback")
+    configure.add_argument("--shared-state-id",
+                           help="stable identifier advertised by every instance sharing this transactional state")
+    configure.add_argument("--replace-set", action="store_true",
+                           help="replace this named set; other sets are retained")
+    configure.set_defaults(fn=cmd_endpoints)
+
+    p = sub.add_parser("override", help="manage a temporary local-only owner override")
+    operations = p.add_subparsers(dest="operation", required=True)
+    grant = operations.add_parser("grant", help="disable local ACP checks for a bounded local scope")
+    grant.add_argument("--scope", choices=("branch", "project"), default="branch")
+    grant.add_argument("--environment", choices=("local", "preview"), required=True)
+    grant.add_argument("--expires-in", type=int, default=3600)
+    grant.add_argument("--reason", required=True)
+    grant.add_argument("--authorized-by", required=True)
+    grant.set_defaults(fn=cmd_override)
+    revoke = operations.add_parser("revoke", help="revoke a local override")
+    revoke.add_argument("override_id")
+    revoke.add_argument("--reason")
+    revoke.add_argument("--authorized-by", required=True)
+    revoke.set_defaults(fn=cmd_override)
+    listing = operations.add_parser("list", help="list the local override ledger")
+    listing.set_defaults(fn=cmd_override)
+    remote = operations.add_parser("shared-grant", help="create a shared signed override for remote effects")
+    remote.add_argument("--scope", choices=("branch", "project"), default="branch")
+    remote.add_argument("--environment", choices=("preview", "staging", "production"), required=True)
+    remote.add_argument("--action", action="append", default=[])
+    remote.add_argument("--all-actions", action="store_true")
+    remote.add_argument("--expires-in", type=int, default=3600)
+    remote.add_argument("--max-uses", type=int, default=20)
+    remote.add_argument("--reason", required=True)
+    remote.add_argument("--authorized-by", required=True)
+    remote.add_argument("--timeout", type=float, default=15.0)
+    remote.set_defaults(fn=cmd_override)
+    remote_revoke = operations.add_parser("shared-revoke", help="revoke a shared remote owner override")
+    remote_revoke.add_argument("override_id")
+    remote_revoke.add_argument("--reason", required=True)
+    remote_revoke.add_argument("--authorized-by", required=True)
+    remote_revoke.add_argument("--timeout", type=float, default=15.0)
+    remote_revoke.set_defaults(fn=cmd_override)
+
     args = parser.parse_args()
-    return args.fn(args, settings())
+    global PROJECT_ROOT
+    requested_root = args.project_root.expanduser().resolve()
+    try:
+        if not requested_root.is_dir():
+            raise ValueError("project root is not a directory")
+        try:
+            actual_root = Path(subprocess.check_output(
+                ["git", "-C", str(requested_root), "rev-parse", "--show-toplevel"],
+                text=True, stderr=subprocess.DEVNULL).strip()).resolve()
+            is_worktree = actual_root == requested_root
+        except (OSError, subprocess.CalledProcessError):
+            is_worktree = False
+            actual_root = requested_root
+        if not is_worktree and not (
+                args.command == "policy"
+                and (requested_root / "PROJECT_PROFILE.json").is_file()
+                and (requested_root / ".formal-bootstrap.json").is_file()):
+            raise ValueError("path must be a Git worktree root (policy generation also supports a newly initialized project)")
+    except (OSError, ValueError) as exc:
+        print(f"ACP project root is not a readable Git worktree: {exc}", file=sys.stderr)
+        return 2
+    PROJECT_ROOT = requested_root
+    acp_override.configure_project_root(PROJECT_ROOT)
+    cfg = settings()
+    if args.command == "override":
+        return args.fn(args, cfg)
+    environment = getattr(args, "environment", "local")
+    if args.command == "authorize":
+        environment = args.environment or acp_override.inferred_environment(args.action)
+    record = acp_override.active(project_id=cfg.get("project_id"), owner=cfg.get("owner"),
+                                 repository=cfg.get("name"), branch=cfg.get("branch"),
+                                 environment=environment, action=getattr(args, "action", None))
+    if record and args.command in ("authorize", "report", "snapshot", "notice", "board"):
+        if args.command == "authorize" and args.action not in LOCAL_ACTIONS:
+            return args.fn(args, cfg)
+        return apply_local_override(args, cfg, record)
+    return args.fn(args, cfg)
 
 
 if __name__ == "__main__":

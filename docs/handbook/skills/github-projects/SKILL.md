@@ -83,18 +83,14 @@ private data into an issue, draft, field, or comment. Before using bulk, automat
 branch-protection, or merge operations, confirm the project's work item and
 permissions authorize that exact effect.
 
-## Reading through an ACP gateway (optional)
+## Reading through ACP
 
-If the repository (or the environment) sets `ACP_GATEWAY_URL` — `lib.sh` also
-reads it and `ACP_GATEWAY_TOKEN` from `<git-root>/.env.local` — every board
-**read** goes through that gateway instead of your `gh` credentials:
-`snapshot.sh`, `project-ids.sh` and `claims.sh` switch automatically, and no
-`project` scope or GitHub App key is needed locally. Writes are unaffected:
-the gateway is pull-only by design, so `add-item.sh`, `new-item.sh`,
-`set-field.sh` and `claim.sh` keep using your own `gh` credentials.
-
-With no gateway configured nothing changes — the scripts behave exactly as
-documented everywhere else in this file.
+This project's `authorizationProvider.gatewayEndpointSet` selects the shared
+machine-local endpoint registry. Board reads use `scripts/acp.py`, which checks
+readiness and shared-state identity, uses endpoint-specific Keychain bearers,
+and follows the same bounded failover rules as protected-action checks. Do not
+put gateway URLs or tokens in this repository or `.env.local`. Writes remain
+on the operator's own `gh` credentials because ACP is pull-only.
 
 **When a gateway read fails, read what it says.** Every refusal is JSON with a
 stable `error` code, a `detail`, a `remedy` and the context needed to retry;
@@ -113,7 +109,8 @@ With no board selected, the "no project selected" error also lists the owners
 the gateway can read — or, when an owner is known, that owner's boards and
 their numbers (`/internal/installations`, `/internal/projects?owner=`).
 
-`tests/test_acp_context.sh` covers this path with a stubbed `curl`.
+The bootstrap repository's `tests/test_acp_context.sh` and `tests/test_acp_client.py`
+cover the shared-client board path and its endpoint selection.
 
 ## Selecting the project (switch between boards)
 

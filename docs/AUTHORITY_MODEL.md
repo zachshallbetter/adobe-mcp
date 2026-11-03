@@ -85,7 +85,7 @@ A deviation does not rewrite the original rule. It is bounded, owned, visible an
 
 When `PROJECT_PROFILE.json` binds `authorizationProvider`, that provider's decision is the authorizing instrument for governed effects (E2 and above by default). Deviations, evidence, receipts and reports attach to the same effect but never authorize it. See `docs/ACP_INTEGRATION.md`.
 
-The repository owner's explicit one-time `adobe-mcp-suite@0.3.0` outage release in `PROJECT_PROFILE.json` is a separate, bounded authorizing instrument while ACP is unreachable. Its work item, allowed effects, closure condition and evidence are recorded in `records/local-work-items.jsonl` and `records/deviations.jsonl`. It does not turn a synthetic ACP denial into `ALLOW` and cannot override a real ACP refusal or containment decision.
+ACP is the sole authorizing instrument for governed effects. A local work item can authorize only its complete, bounded E0/E1 scope; ACP outage, missing board configuration, evidence, and owner intent do not authorize a protected effect.
 
 ## Failure
 
