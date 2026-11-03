@@ -35,7 +35,7 @@ A server that needs a newer core is released after the core. The suite pins exac
 versions of every app, so it is released last, and only when every app it depends on
 is on npm.
 
-## Current release state (21 October 2026)
+## Current release state (1 November 2026)
 
 All five app packages, `adobe-mcp-core@0.2.0`, and `adobe-mcp-suite@0.3.0` are published
 to npm. Suite `0.3.0` is published to the MCP Registry. The Homebrew formula targets

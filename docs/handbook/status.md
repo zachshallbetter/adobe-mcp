@@ -1,4 +1,4 @@
-# Status (21 October 2026)
+# Status (1 November 2026)
 
 | App | Package | Version | Published | Tools | Atlas features | Scriptable | Claimed by tools |
 |---|---|---|---|---:|---:|---:|---:|
@@ -7,13 +7,13 @@
 | Photoshop | adobe-mcp-photoshop | 0.1.0 | npm | 207 | 2,609 | 1,720 | 1,413 (54%) |
 | After Effects | adobe-mcp-aftereffects | 0.1.0 | npm | 164 | 3,198 | 2,595 | 2,555 (80%) |
 | Premiere Pro | adobe-mcp-premiere | 0.1.0 | npm | 96 | 925 | 494 | 413 (45%) |
-| Suite | adobe-mcp-suite | 0.3.0 candidate | not published | 2 coordinator workflows | — | — | — |
+| Suite | adobe-mcp-suite | 0.3.0 | npm and MCP Registry | 2 coordinator workflows | — | — | — |
 | Core | adobe-mcp-core | 0.2.0 | npm | | | | |
 
-Suite `0.2.1` remains the published version. The working `0.3.0` candidate changes the
-suite into a coordinator: it connects to standalone app MCP servers and exposes the two
-InDesign/Illustrator workflows. Direct app tools remain in their standalone servers.
-The MCPRush listing should report only those two coordinator tools.
+Suite `0.3.0` is published. It is a coordinator: it connects to standalone app MCP
+servers and exposes the two InDesign/Illustrator workflows. Direct app tools remain in
+their standalone servers. The MCPRush listing should report only those two coordinator
+tools.
 
 "Scriptable" counts features whose atlas route is the object model, a menu command,
 the Action Manager, the UXP API (Premiere Pro) or a recorded Action. Most of the gap between scriptable and
