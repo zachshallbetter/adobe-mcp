@@ -2,7 +2,7 @@
 
 MCP servers for Adobe applications. Install one application's server on its own, or the suite: one server for every application, with tools that work across them.
 
-[![License: MIT/Apache-2.0](https://img.shields.io/badge/License-MIT%20or%20Apache--2.0-blue.svg)](#license)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](#licence)
 [![MCP: Specification 2024-11-05](https://img.shields.io/badge/MCP-2024--11--05-green.svg)](https://modelcontextprotocol.io)
 [![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/zachshallbetter/adobe-mcp)
 
