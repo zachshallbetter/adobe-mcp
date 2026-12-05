@@ -44,9 +44,9 @@ is ignored by git: `ln -s docs/handbook .agents`, then add `.agents` to
   call times out. Use the object model, or record the feature as not scriptable.
 - **Claim only what a tool performs.** A tool's `features` are atlas feature ids it
   actually carries out; tests check they exist.
-- **Statically tested is not validated.** None of the servers has been run against
-  the real applications on the machine they were built on. Say so in PRs, and
-  record anything you were unsure of.
+- **Statically tested is not validated.** Only InDesign has been run against the
+  real application (119 tools validated live); the other servers have not. Say so
+  in PRs, and record anything you were unsure of.
 - **Don't delete what you didn't create.** Move unwanted files to the Trash; never
   `git worktree remove --force` (see [lessons.md](lessons.md)).
 - **Keep durable working files out of `/tmp`.** It is wiped on reboot. Coordination

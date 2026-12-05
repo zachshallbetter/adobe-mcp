@@ -36,9 +36,10 @@ To finish, the owner sets up trusted publishing on npmjs.com (repository
 the Action Manager, the UXP API (Premiere Pro) or a recorded Action. Most of the gap between scriptable and
 claimed is now features recorded as findings (no unattended route) plus the
 deliberately unticketed items below. Every claimed feature is **statically tested**
-(the audit checks each script against the object model); **none is validated**
-against the real applications yet, because none was installed on the machine these
-were built on.
+(the audit checks each script against the object model). Only InDesign is
+**validated** against the real application: 119 of its tools passed live against
+InDesign 2027 on 2026-11-13 (atlas `corpus/indesign/validation/2026-11-13.json`).
+No other app's tools are validated yet.
 
 ## Planned work
 
