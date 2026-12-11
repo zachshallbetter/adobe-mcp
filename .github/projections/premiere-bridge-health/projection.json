@@ -1,0 +1,9 @@
+{
+  "id": "premiere-bridge-health",
+  "title": "Premiere bridge health",
+  "extractor": "effect-di",
+  "renderer": "dependency-injection",
+  "inputs": {
+    "tsconfig": "experiments/projections-effect/tsconfig.json"
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "name": "adobe-mcp-projections-effect-pilot",
+  "private": true,
+  "type": "module",
+  "dependencies": {"effect": "4.2.0"},
+  "devDependencies": {"typescript": "5.9.3"}
+}
