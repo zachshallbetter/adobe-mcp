@@ -316,6 +316,12 @@ Point a client at the monorepo entry instead of `npx`:
 
 ## How the repository is organised
 
+[![Adobe MCP workspace showing the suite, five app packages, and shared core](docs/diagrams/workspace/workspace-dark.png)](docs/diagrams/workspace/workspace-dark.png)
+
+See the [source revision and refresh command](docs/diagrams/workspace/README.md).
+Rendered with [GitHub Next Projections](https://github.com/githubnext/projections).
+The separate [Effect bridge field trial](https://github.com/githubnext/projections/discussions/901) is experimental.
+
 ```
 packages/
   core/          adobe-mcp-core           shared by every server
@@ -334,6 +340,17 @@ its instructions, and how the application is told to run a script. Each
 application package exports a module (its tools, handlers, instructions and
 script runner); its own server and the suite are both built from it, so a tool
 is written once.
+
+## Workspace change
+
+Premiere Pro joins the workspace and connects to the shared MCP core.
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/diagrams/animated/still-dark.png">
+  <img alt="Premiere Pro joins the workspace and connects to the shared MCP core." src="docs/diagrams/animated/change-dark.png">
+</picture>
+
+[Still image](docs/diagrams/animated/still-dark.png) · [Source comparison and replay](docs/diagrams/animated/README.md) · [GitHub Next’s Projections](https://github.com/githubnext/projections)
 
 ## Development
 

@@ -1,0 +1,12 @@
+{
+  "id": "workspace-map",
+  "title": "Adobe MCP workspace",
+  "renderer": "dependencies",
+  "extractor": "workspace-dependencies",
+  "presentation": {
+    "versionAttributes": [
+      "version",
+      "resolved"
+    ]
+  }
+}
