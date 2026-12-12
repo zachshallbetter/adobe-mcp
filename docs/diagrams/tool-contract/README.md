@@ -58,3 +58,10 @@ projections show --from "$output/compact.json" --theme dark --focus changes --wi
 ```
 
 The two source checkouts can be removed with `git worktree remove "$output/before"` and `git worktree remove "$output/after"` after the capture finishes.
+
+## Use a comparison in release notes
+
+Capture the previous and new release revisions with the same app profile. When
+the public catalog changes, summarize additions, removals, and new required
+inputs. Link the exact JSON diff and include the compact diagram when the
+signatures help explain the change.
