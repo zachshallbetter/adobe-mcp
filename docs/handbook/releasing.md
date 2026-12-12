@@ -82,11 +82,19 @@ installs suite 0.3.0 and exposes its app executables. That suite pins Illustrato
 0.9.0. An updated suite and formula are needed to distribute 0.9.2 through Homebrew.
 
 Illustrator 0.9.2 is the candidate based on main. It retains the published
-Illustrator source and pins core 0.3.0. The suite on main is 0.2.1. The 0.3.0
-coordinator changes and the 0.3.1 candidate live on the release branches.
-Reconcile those branches under [#433](https://github.com/zachshallbetter/adobe-mcp/issues/433)
-before selecting a new suite version. Verify the suite's exact published app pins
-with the isolated startup check before preparing a Homebrew update.
+Illustrator source and pins core 0.3.0. The suite on main is 0.2.1 and exposes the direct app tools. Published 0.3.0
+exposes two workflows through the standalone InDesign and Illustrator servers.
+A patch release should preserve the published coordinator and its tool names.
+
+The 0.3.1 release branch pins Illustrator 0.9.1, Photoshop 0.1.1 and After Effects
+0.1.1. A fresh install of the packed Suite from `17c7e94` fails with `ETARGET`
+for the unpublished After Effects pin. Photoshop 0.1.1 is also unpublished,
+and Illustrator 0.9.1 fails at startup. The app status fixes from that branch
+are already on main via
+[#432](https://github.com/zachshallbetter/adobe-mcp/pull/432). Track suite
+reconciliation in [#433](https://github.com/zachshallbetter/adobe-mcp/issues/433).
+Carry forward the coordinator changes, select already published app pins,
+and verify the packed suite before preparing a Homebrew update.
 
 Premiere 0.2.0 has since published to both npm and the MCP Registry. The
 Photoshop and After Effects trusted-publish failures remain recorded in #433.

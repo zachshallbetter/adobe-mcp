@@ -1,6 +1,6 @@
 # `adobe-mcp`
 
-MCP servers for Adobe applications. Install one application's server on its own, or the suite: one server for every application, with tools that work across them.
+MCP servers for Adobe applications. Install an individual server for direct app tools, or use the Suite for workflows that connect InDesign and Illustrator.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](#licence)
 [![MCP: Specification 2024-11-05](https://img.shields.io/badge/MCP-2024--11--05-green.svg)](https://modelcontextprotocol.io)
@@ -14,9 +14,10 @@ holds the installer, the registry and the website.
 
 ## How a tool call reaches Adobe
 
-Your MCP client sends the call to the suite over stdio. The suite dispatches it
-by tool name. InDesign runs the script through ExtendScript, while Premiere
-Pro runs it in its MCP Bridge panel over a local WebSocket.
+This diagram shows the Suite implementation in this repository. When you run
+it from source, your MCP client sends the call to the Suite over stdio. The Suite
+dispatches it by tool name. InDesign runs the script through ExtendScript.
+Premiere Pro runs it in its MCP Bridge panel over a local WebSocket.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/diagrams/request-flow/routes-still-dark.png">
@@ -41,7 +42,7 @@ client configuration.
 | [adobe-mcp-photoshop](packages/photoshop) | Adobe Photoshop: documents and formats, image and canvas, layers, masks, smart objects and layer styles, selections and channels, adjustments and fill layers, filters, painting and retouching, type and paths, video timeline, actions and batch, artboards, export, printing and preferences (207 tools) | [`adobe-mcp-photoshop`](https://www.npmjs.com/package/adobe-mcp-photoshop) |
 | [adobe-mcp-aftereffects](packages/aftereffects) | Adobe After Effects: projects and footage, compositions, layers and time, keyframes and expressions, every effect and its controls, text animators, masks and shape layers, paint and roto, 3D, tracking, colour, render queue and Essential Graphics (164 tools) | [`adobe-mcp-aftereffects`](https://www.npmjs.com/package/adobe-mcp-aftereffects) |
 | [adobe-mcp-premiere](packages/premiere) | Adobe Premiere Pro: projects and bins, sequences, timeline edits, markers, effects, keyframes and transitions, transcripts, metadata and export, through a UXP plugin (96 tools; not yet tested against Premiere Pro) | [`adobe-mcp-premiere`](https://www.npmjs.com/package/adobe-mcp-premiere) |
-| [adobe-mcp-suite](packages/suite) | InDesign, Illustrator, Photoshop, After Effects and Premiere Pro in one server (1,200 tools), plus cross-application tools: Illustrator artwork into InDesign layouts, swatches with exact values | [`adobe-mcp-suite`](https://www.npmjs.com/package/adobe-mcp-suite) |
+| [adobe-mcp-suite](packages/suite) | Cross-application workflows for placing Illustrator artwork in InDesign layouts and copying swatches with exact values | [`adobe-mcp-suite`](https://www.npmjs.com/package/adobe-mcp-suite) |
 | [adobe-mcp-core](packages/core) | The shared foundation: script escaping, the script runner, the server shell and the static script audit | [`adobe-mcp-core`](https://www.npmjs.com/package/adobe-mcp-core) |
 
 Each server runs on the machine where the Adobe application is installed and
@@ -100,11 +101,11 @@ Any client that reads an `mcpServers` block:
 }
 ```
 
-### Full suite
+### Suite for cross-application workflows
 
-One process with every application's tools (prefixed `indesign_…`,
-`illustrator_…`, and so on) plus cross-application tools when both sides are
-loaded:
+The published Suite starts the InDesign and Illustrator servers and exposes
+two cross-application workflows. Add the individual app servers above for
+direct tools.
 
 ```bash
 claude mcp add --scope user adobe -- npx -y adobe-mcp-suite
@@ -187,7 +188,8 @@ Each package's README covers its tools, conventions and per-app configuration.
 
 | What you see | Where to check |
 | --- | --- |
-| The suite's tools don't appear | Check that the MCP client can start the configured command and that the app is included in the suite's [app selection](#choosing-applications-suite-only). |
+| The published Suite only shows two tools | Those are its cross-application workflows. Add individual servers for direct app tools. |
+| Illustrator 0.9.1 exits with a missing `createCraftHarness` export | Pin `adobe-mcp-illustrator@0.9.0` in the client's `npx` arguments until a patched version ships. See [#447](https://github.com/zachshallbetter/adobe-mcp/issues/447). |
 | InDesign, Illustrator, Photoshop, or After Effects is unreachable | Open the target app and check the platform setup in its package README. |
 | Premiere tools appear but calls time out | Open Premiere Pro and its MCP Bridge panel. Confirm the panel is connected and uses the port and any token configured on the server. See the [Premiere connection setup](packages/premiere/README.md). |
 
@@ -206,9 +208,9 @@ Rendered with [GitHub Next Projections](https://github.com/githubnext/projection
 
 ### Choosing applications (suite only)
 
-By default the suite loads every app. Restrict it with `--apps` or
-`ADOBE_MCP_APPS` (comma-separated ids: `indesign`, `illustrator`, `photoshop`,
-`aftereffects`, `premiere`):
+The published Suite loads InDesign and Illustrator by default. Set `--apps` or
+`ADOBE_MCP_APPS` to a comma-separated list. Both apps must be selected for the
+current cross-application workflows.
 
 ```bash
 npx -y adobe-mcp-suite --apps indesign,illustrator
@@ -239,9 +241,9 @@ On Windows, separate allowed directories with `;` instead of `:`.
 
 - **Single-app servers** expose that app's tools under their original names
   (for example `create_text_frame`, `export_pdf`).
-- **The suite** prefixes every tool with the app (`indesign_create_text_frame`,
-  `illustrator_create_rectangle`). Names that already include the app keep it
-  once (`indesign_status`).
+- **The published Suite** exposes two cross-application tools.
+- **The Suite built from this repository** also exposes prefixed direct app
+  tools such as `indesign_create_text_frame` and `illustrator_create_rectangle`.
 - **Cross-application tools** (suite, when both apps are loaded):
   - `place_illustrator_artwork_in_indesign` — place an artboard of the active
     Illustrator document on an InDesign page, linked to the `.ai` file.
