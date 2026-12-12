@@ -42,7 +42,7 @@ The servers support corresponding Storytold / ArtCraft desktop applications via 
 - **FilmCraft** for Premiere Pro (`127.0.0.1:9876`)
 
 The shared foundation in `packages/core`:
-- `ControlClient` (`src/control-client.js`): Loopback TCP client handling JSON-lines framing, request/reply correlation, timeouts, connection probing, and token authentication.
+- `ControlClient` (`src/control-client.js`): Loopback TCP client that decodes UTF-8 JSON lines across reads, correlates replies with pending requests, and rejects pending calls when the connection closes. It also handles timeouts, connection probing, and token authentication.
 - `createCraftHarness` / `resolveExecutionRoute` (`src/craft-harness.js`): Standardizes execution routing between Adobe and ArtCraft, handler wrapping, and diagnostic status reporting.
 
 Routing is controlled via:

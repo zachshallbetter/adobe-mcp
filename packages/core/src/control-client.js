@@ -61,57 +61,68 @@ export class ControlClient {
      * @returns {Promise<net.Socket>}
      */
     async connect() {
-        if (this.socket && !this.socket.destroyed && this.authenticated) {
-            return this.socket;
+        if (this.connectingPromise) return this.connectingPromise;
+        if (this.socket && !this.socket.destroyed && this.authenticated) return this.socket;
+
+        const attempt = this._connect();
+        this.connectingPromise = attempt;
+        try {
+            return await attempt;
+        } finally {
+            if (this.connectingPromise === attempt) this.connectingPromise = null;
         }
-        if (this.connectingPromise) {
-            return this.connectingPromise;
-        }
+    }
 
-        this.connectingPromise = (async () => {
-            this.disconnect();
+    async _connect() {
+        this.disconnect();
+        const socket = new net.Socket();
+        this.socket = socket;
+        socket.setEncoding('utf8');
+        socket.setNoDelay(true);
+        socket.on('data', (chunk) => {
+            if (this.socket === socket) this._onData(chunk);
+        });
+        socket.on('error', (error) => {
+            if (this.socket === socket) {
+                this._rejectPending(new Error(`Control connection error: ${error.message}`));
+            }
+        });
+        socket.once('close', () => {
+            if (this.socket === socket) this.disconnect();
+        });
 
-            const socket = new net.Socket();
-            this.socket = socket;
-            this.buffer = '';
-            this.authenticated = !this.token;
-
+        try {
             await new Promise((resolve, reject) => {
-                const onConnect = () => {
-                    socket.removeListener('error', onError);
-                    resolve();
+                const finish = (error) => {
+                    socket.off('connect', onConnect);
+                    socket.off('error', onError);
+                    socket.off('close', onClose);
+                    if (error) reject(error);
+                    else resolve();
                 };
-                const onError = (err) => {
-                    socket.removeListener('connect', onConnect);
-                    reject(new Error(`Cannot connect to control server at ${this.host}:${this.port}: ${err.message}`));
-                };
+                const onConnect = () => finish();
+                const onError = (error) => finish(new Error(
+                    `Cannot connect to control server at ${this.host}:${this.port}: ${error.message}`
+                ));
+                const onClose = () => finish(new Error('Control connection closed'));
                 socket.once('connect', onConnect);
                 socket.once('error', onError);
+                socket.once('close', onClose);
                 socket.connect(this.port, this.host);
             });
 
-            socket.setNoDelay(true);
-
-            socket.on('data', (chunk) => this._onData(chunk));
-            socket.on('error', (err) => this._onError(err));
-            socket.on('close', () => this._onClose());
-
             if (this.token) {
-                const authReply = await this._sendRaw('auth', 'auth', { token: this.token });
-                if (!authReply || !authReply.ok) {
-                    this.disconnect();
-                    throw new Error(`Control server authentication failed: ${authReply?.error || 'unauthorized'}`);
+                const reply = await this._sendRaw(socket, 'auth', 'auth', { token: this.token });
+                if (!reply || !reply.ok) {
+                    throw new Error(`Control server authentication failed: ${reply?.error || 'unauthorized'}`);
                 }
-                this.authenticated = true;
             }
-
+            if (this.socket !== socket || socket.destroyed) throw new Error('Control connection closed');
+            this.authenticated = true;
             return socket;
-        })();
-
-        try {
-            return await this.connectingPromise;
-        } finally {
-            this.connectingPromise = null;
+        } catch (error) {
+            if (this.socket === socket) this.disconnect();
+            throw error;
         }
     }
 
@@ -122,9 +133,9 @@ export class ControlClient {
      * @returns {Promise<{ ok: boolean, result?: any, error?: string }>}
      */
     async call(method, params = {}) {
-        await this.connect();
+        const socket = await this.connect();
         const id = this.nextId++;
-        return this._sendRaw(id, method, params);
+        return this._sendRaw(socket, id, method, params);
     }
 
     /**
@@ -141,32 +152,33 @@ export class ControlClient {
         return reply.result;
     }
 
-    _sendRaw(id, method, params) {
+    _sendRaw(socket, id, method, params) {
         return new Promise((resolve, reject) => {
-            if (!this.socket || this.socket.destroyed) {
+            if (this.socket !== socket || socket.destroyed) {
                 return reject(new Error('Control socket is not connected'));
             }
 
+            const payload = JSON.stringify({ id, method, params }) + '\n';
+            const key = String(id);
             const timer = setTimeout(() => {
-                this.pending.delete(String(id));
+                this.pending.delete(key);
                 reject(new Error(`Control call '${method}' timed out after ${this.timeoutMs}ms`));
             }, this.timeoutMs);
+            const request = { resolve, reject, timer };
+            this.pending.set(key, request);
 
-            this.pending.set(String(id), { resolve, reject, timer, method });
-
-            const payload = JSON.stringify({ id, method, params }) + '\n';
-            this.socket.write(payload, 'utf8', (err) => {
-                if (err) {
+            socket.write(payload, 'utf8', (error) => {
+                if (error && this.pending.get(key) === request) {
                     clearTimeout(timer);
-                    this.pending.delete(String(id));
-                    reject(err);
+                    this.pending.delete(key);
+                    reject(error);
                 }
             });
         });
     }
 
     _onData(chunk) {
-        this.buffer += chunk.toString('utf8');
+        this.buffer += chunk;
         let newlineIdx;
         while ((newlineIdx = this.buffer.indexOf('\n')) !== -1) {
             const line = this.buffer.slice(0, newlineIdx).trim();
@@ -188,35 +200,22 @@ export class ControlClient {
         }
     }
 
-    _onError(err) {
-        for (const [_, req] of this.pending) {
-            clearTimeout(req.timer);
-            req.reject(new Error(`Control connection error: ${err.message}`));
+    _rejectPending(error) {
+        for (const request of this.pending.values()) {
+            clearTimeout(request.timer);
+            request.reject(error);
         }
         this.pending.clear();
-    }
-
-    _onClose() {
-        for (const [_, req] of this.pending) {
-            clearTimeout(req.timer);
-            req.reject(new Error('Control connection closed'));
-        }
-        this.pending.clear();
-        this.socket = null;
-        this.authenticated = false;
     }
 
     disconnect() {
-        if (this.socket) {
-            try {
-                this.socket.destroy();
-            } catch {
-                // ignore
-            }
-            this.socket = null;
-        }
+        const socket = this.socket;
+        this.socket = null;
+        this.connectingPromise = null;
         this.authenticated = false;
         this.buffer = '';
+        this._rejectPending(new Error('Control connection closed'));
+        socket?.destroy();
     }
 }
 
