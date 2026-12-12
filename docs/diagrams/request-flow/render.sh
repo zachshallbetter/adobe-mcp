@@ -16,9 +16,9 @@ node "$source_dir/route.mjs" full > "$output/full.json"
 projections compare -p adobe-request-flow --before-extraction "$output/entry.json" \
   --after-extraction "$output/full.json" --output "$output/comparison.json"
 projections show -p adobe-request-flow --from "$output/full.json" --theme dark \
-  --width 600 --png "$output/routes-still-dark.png"
+  --width 460 --png "$output/routes-still-dark.png"
 projections show --from "$output/comparison.json" --theme dark \
-  --width 600 --height 540 --focus all --fit --fps 8 --frames "$output/frames"
+  --width 460 --height 560 --focus all --fit --fps 8 --frames "$output/frames"
 jq -r '.frames | (.[] | "file \(.file)\nduration \(.durationMs / 1000)"), ("file \(.[-1].file)")' \
   "$output/frames/frames.json" > "$output/frames/frames.txt"
 ffmpeg -loglevel error -y -f concat -i "$output/frames/frames.txt" -vf format=rgba \
