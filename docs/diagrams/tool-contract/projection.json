@@ -1,0 +1,9 @@
+{
+  "id": "mcp-tool-contract",
+  "title": "Adobe MCP Premiere tool contract",
+  "extractor": {
+    "command": ["node", "docs/diagrams/tool-contract/capture.mjs", ".", "premiere"],
+    "sources": ["docs/diagrams/tool-contract/capture.mjs"]
+  },
+  "renderer": "api"
+}

@@ -1,0 +1,407 @@
+{
+  "profile": "premiere",
+  "before": {
+    "revision": "c24b025cdb373e89aa42507dc87288426e878f32",
+    "total": 78,
+    "declaredReadOnly": 19,
+    "declaredNotReadOnly": 59,
+    "unspecified": 0
+  },
+  "after": {
+    "revision": "c7944b35058a710d8eaaa5483d29f12bf78385dd",
+    "total": 82,
+    "declaredReadOnly": 20,
+    "declaredNotReadOnly": 62,
+    "unspecified": 0
+  },
+  "added": [
+    {
+      "name": "premiere_clear_media_cache",
+      "contract": {
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": false
+        },
+        "description": "Premiere Pro: Delete Premiere Pro's media cache files (Settings > Media Cache > Delete): conformed audio, peak files and indexes, which Premiere Pro rebuilds as needed. Premiere Pro 26.5 or later. The cache folder and automatic clean-up settings cannot be changed by script",
+        "inputSchema": {
+          "properties": {},
+          "type": "object"
+        },
+        "title": "Clear Media Cache"
+      }
+    },
+    {
+      "name": "premiere_encode_media",
+      "contract": {
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": false,
+          "openWorldHint": false,
+          "readOnlyHint": false
+        },
+        "description": "Premiere Pro: Queue a clip or sequence from the project, or a media file on disk, in Adobe Media Encoder with an encoder preset (.epr) (Export > Send to Media Encoder, or Media Encoder's queue). Whole item, its in to out, or (sequences) the work area; a file can be trimmed with inPoint and outPoint. Optionally starts the queue. Returns once the job is queued; wait_for_event with render_complete waits for it to finish",
+        "inputSchema": {
+          "properties": {
+            "file": {
+              "description": "Absolute path of a media file to encode without importing it. Give item or file",
+              "type": "string"
+            },
+            "inPoint": {
+              "description": "With file: start at this time, seconds. Default the start",
+              "minimum": 0,
+              "type": "number"
+            },
+            "item": {
+              "description": "The clip or sequence project item to encode. Give item or file",
+              "properties": {
+                "id": {
+                  "description": "Project item id",
+                  "type": "string"
+                },
+                "name": {
+                  "description": "Item name, when only one item has it",
+                  "type": "string"
+                },
+                "path": {
+                  "description": "Bin path, \"/\"-separated, from the project root",
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "outPoint": {
+              "description": "With file: stop at this time, seconds. Default the end",
+              "minimum": 0,
+              "type": "number"
+            },
+            "outputFile": {
+              "description": "Absolute path of the file to write, with its extension",
+              "type": "string"
+            },
+            "overwrite": {
+              "default": false,
+              "description": "Replace outputFile if it exists. Default false",
+              "type": "boolean"
+            },
+            "preset": {
+              "description": "Absolute path of an encoder preset (.epr)",
+              "type": "string"
+            },
+            "range": {
+              "default": "full",
+              "description": "With item: the whole item, its in to out, or the work area (sequences only). Default full",
+              "enum": [
+                "full",
+                "in_to_out",
+                "work_area"
+              ],
+              "type": "string"
+            },
+            "removeWhenDone": {
+              "default": false,
+              "description": "Remove the job from Media Encoder's queue when it finishes. Default false",
+              "type": "boolean"
+            },
+            "startQueue": {
+              "default": false,
+              "description": "Start Media Encoder's queue straight away. Default false",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "outputFile",
+            "preset"
+          ],
+          "type": "object"
+        },
+        "title": "Encode Media"
+      }
+    },
+    {
+      "name": "premiere_recover_project",
+      "contract": {
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": false,
+          "openWorldHint": false,
+          "readOnlyHint": false
+        },
+        "description": "Premiere Pro: Recover a project after a crash: list the copies in its Auto-Save folder (the Auto Save scratch disk, by default \"Adobe Premiere Pro Auto-Save\" beside the project), newest first, and with open: true open the newest (or a chosen one) as a separate project, with Premiere Pro's dialogs turned off. The original project file is not changed",
+        "inputSchema": {
+          "properties": {
+            "folder": {
+              "description": "Absolute path of the Auto-Save folder, when it is not the project's",
+              "type": "string"
+            },
+            "limit": {
+              "default": 20,
+              "description": "List at most this many copies. Default 20",
+              "maximum": 500,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "open": {
+              "default": false,
+              "description": "Open a copy: the newest, or openFile. Default false",
+              "type": "boolean"
+            },
+            "openFile": {
+              "description": "With open: the copy to open, from the list",
+              "type": "string"
+            },
+            "project": {
+              "description": "Absolute path of the project (.prproj) to recover. Default: the active project",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "title": "Recover Project"
+      }
+    },
+    {
+      "name": "premiere_wait_for_event",
+      "contract": {
+        "annotations": {
+          "destructiveHint": false,
+          "idempotentHint": true,
+          "openWorldHint": false,
+          "readOnlyHint": true
+        },
+        "description": "Premiere Pro: Wait until Premiere Pro reports an event (script events), or until the timeout: a project opening, closing, changing, being activated or its Project panel selection changing; a sequence being activated, closed or its selection changing; a Media Encoder job being queued, progressing, completing, failing or being cancelled; an export or import finishing. Returns whether it happened and the event's details. Other calls wait while this one runs",
+        "inputSchema": {
+          "properties": {
+            "event": {
+              "description": "The event to wait for",
+              "enum": [
+                "project_opened",
+                "project_closed",
+                "project_changed",
+                "project_activated",
+                "project_selection_changed",
+                "sequence_activated",
+                "sequence_closed",
+                "sequence_selection_changed",
+                "render_queued",
+                "render_progress",
+                "render_complete",
+                "render_error",
+                "render_cancelled",
+                "export_complete",
+                "import_complete"
+              ],
+              "type": "string"
+            },
+            "sequence": {
+              "description": "Sequence events: listen on this sequence. Default: any sequence",
+              "properties": {
+                "guid": {
+                  "description": "Sequence guid",
+                  "type": "string"
+                },
+                "name": {
+                  "description": "Sequence name",
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "timeout": {
+              "default": 60,
+              "description": "Give up after this many seconds. Default 60",
+              "maximum": 3600,
+              "minimum": 1,
+              "type": "number"
+            }
+          },
+          "required": [
+            "event"
+          ],
+          "type": "object"
+        },
+        "title": "Wait For Event"
+      }
+    }
+  ],
+  "removed": [],
+  "modified": [
+    {
+      "name": "premiere_export_sequence",
+      "fields": [
+        "description",
+        "inputSchema"
+      ],
+      "before": {
+        "description": "Premiere Pro: Export a sequence with an encoder preset (.epr): encode it now in Premiere Pro (the call waits; raise PREMIERE_SCRIPT_TIMEOUT_MS for long exports), or queue it in Adobe Media Encoder or Premiere Pro's own queue. Whole sequence or in to out. Without an extension the preset's is added",
+        "inputSchema": {
+          "properties": {
+            "mode": {
+              "default": "immediately",
+              "description": "Default immediately",
+              "enum": [
+                "immediately",
+                "queue_to_ame",
+                "queue_to_app"
+              ],
+              "type": "string"
+            },
+            "outputFile": {
+              "description": "Absolute path of the file to write",
+              "type": "string"
+            },
+            "overwrite": {
+              "default": false,
+              "description": "Replace outputFile if it exists. Default false",
+              "type": "boolean"
+            },
+            "preset": {
+              "description": "Absolute path of an encoder preset (.epr), e.g. one saved from the Export page or Media Encoder",
+              "type": "string"
+            },
+            "range": {
+              "default": "full",
+              "description": "Default full",
+              "enum": [
+                "full",
+                "in_to_out"
+              ],
+              "type": "string"
+            },
+            "sequence": {
+              "description": "Which sequence. Give its name or guid (from list_sequences); omit for the active sequence",
+              "properties": {
+                "guid": {
+                  "description": "Sequence guid",
+                  "type": "string"
+                },
+                "name": {
+                  "description": "Sequence name",
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "startQueue": {
+              "default": false,
+              "description": "With queue_to_ame: start Media Encoder's queue (Premiere Pro 26.3 or later). Default false",
+              "type": "boolean"
+            },
+            "xmp": {
+              "description": "Write XMP metadata into the file, beside it, both or neither (26.3 or later). Default: Premiere Pro's setting",
+              "enum": [
+                "embedded",
+                "sidecar",
+                "both",
+                "none"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "outputFile",
+            "preset"
+          ],
+          "type": "object"
+        }
+      },
+      "after": {
+        "description": "Premiere Pro: Export a sequence with an encoder preset (.epr) (File > Export > Media, or Quick Export): encode it now in Premiere Pro (the call waits; raise PREMIERE_SCRIPT_TIMEOUT_MS for long exports), or queue it in Adobe Media Encoder or Premiere Pro's own queue. The preset sets the format and every Export setting (video, encoding, keyframe distance, audio, captions, effects such as Image Overlay, metadata, VR, HDR, still image sequences); save one from the Export page or Media Encoder. Whole sequence or in to out (set them with set_sequence_times). Without an extension the preset's is added. importIntoProject imports the file afterwards",
+        "inputSchema": {
+          "properties": {
+            "importBin": {
+              "description": "With importIntoProject: the bin to import into. Default: the project root",
+              "properties": {
+                "id": {
+                  "description": "Project item id",
+                  "type": "string"
+                },
+                "name": {
+                  "description": "Item name, when only one item has it",
+                  "type": "string"
+                },
+                "path": {
+                  "description": "Bin path, \"/\"-separated, from the project root",
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "importIntoProject": {
+              "default": false,
+              "description": "With mode immediately: import the exported file into the project (Import into Project). Default false",
+              "type": "boolean"
+            },
+            "mode": {
+              "default": "immediately",
+              "description": "Default immediately",
+              "enum": [
+                "immediately",
+                "queue_to_ame",
+                "queue_to_app"
+              ],
+              "type": "string"
+            },
+            "outputFile": {
+              "description": "Absolute path of the file to write",
+              "type": "string"
+            },
+            "overwrite": {
+              "default": false,
+              "description": "Replace outputFile if it exists. Default false",
+              "type": "boolean"
+            },
+            "preset": {
+              "description": "Absolute path of an encoder preset (.epr), e.g. one saved from the Export page or Media Encoder",
+              "type": "string"
+            },
+            "range": {
+              "default": "full",
+              "description": "Default full",
+              "enum": [
+                "full",
+                "in_to_out"
+              ],
+              "type": "string"
+            },
+            "sequence": {
+              "description": "Which sequence. Give its name or guid (from list_sequences); omit for the active sequence",
+              "properties": {
+                "guid": {
+                  "description": "Sequence guid",
+                  "type": "string"
+                },
+                "name": {
+                  "description": "Sequence name",
+                  "type": "string"
+                }
+              },
+              "type": "object"
+            },
+            "startQueue": {
+              "default": false,
+              "description": "With queue_to_ame: start Media Encoder's queue (Premiere Pro 26.3 or later). Default false",
+              "type": "boolean"
+            },
+            "xmp": {
+              "description": "Write XMP metadata into the file, beside it, both or neither (26.3 or later). Default: Premiere Pro's setting",
+              "enum": [
+                "embedded",
+                "sidecar",
+                "both",
+                "none"
+              ],
+              "type": "string"
+            }
+          },
+          "required": [
+            "outputFile",
+            "preset"
+          ],
+          "type": "object"
+        }
+      }
+    }
+  ]
+}

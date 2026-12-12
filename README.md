@@ -165,6 +165,17 @@ Marketplace listing: [mcprush.com/zachshallbetter/adobe-mcp-suite](https://mcpru
 
 Each package's README covers its tools, conventions and per-app configuration.
 
+## How tool contracts change
+
+The Premiere export update added four tools and gave `premiere_export_sequence`
+two optional inputs for importing the exported file back into the project.
+
+[![Premiere MCP tool changes showing four new tools and the two optional export inputs](docs/diagrams/tool-contract/premiere-tools-compact-dark.png)](docs/diagrams/tool-contract/premiere-tools-dark.png)
+
+[Exact schema changes](docs/diagrams/tool-contract/report.json) ·
+[Replay the comparison](docs/diagrams/tool-contract/README.md).
+Rendered with [GitHub Next Projections](https://github.com/githubnext/projections).
+
 ## Usage
 
 ### Choosing applications (suite only)
