@@ -12,6 +12,20 @@ open-source series of MCP servers for creative software. The
 client, and the [Creative MCP repository](https://github.com/zachshallbetter/creative-mcp)
 holds the installer, the registry and the website.
 
+## How a tool call reaches Adobe
+
+Your MCP client sends the call to the suite over stdio. The suite dispatches it
+by tool name. InDesign runs the script through ExtendScript, while Premiere
+Pro runs it in its MCP Bridge panel over a local WebSocket.
+
+[![An MCP request goes through the suite to InDesign via ExtendScript or to Premiere Pro via the UXP bridge panel](docs/diagrams/request-flow/routes-dark.png)](docs/diagrams/request-flow/README.md)
+
+[Still image](docs/diagrams/request-flow/routes-still-dark.png) ·
+[Connection help](#connection-help) · [Tool contract changes](#how-tool-contracts-change).
+Rendered with [GitHub Next Projections](https://github.com/githubnext/projections).
+
+## Packages
+
 The InDesign server was published as `indesign-mcp-server` up to 2.3.0. It is
 now `adobe-mcp-indesign`, with the same tools; replace the package name in your
 client configuration.
@@ -164,6 +178,14 @@ Then point the client at the binary instead of `npx`:
 Marketplace listing: [mcprush.com/zachshallbetter/adobe-mcp-suite](https://mcprush.com/zachshallbetter/adobe-mcp-suite).
 
 Each package's README covers its tools, conventions and per-app configuration.
+
+### Connection help
+
+| What you see | Where to check |
+| --- | --- |
+| The suite's tools don't appear | Check that the MCP client can start the configured command and that the app is included in the suite's [app selection](#choosing-applications-suite-only). |
+| InDesign, Illustrator, Photoshop, or After Effects is unreachable | Open the target app and check the platform setup in its package README. |
+| Premiere tools appear but calls time out | Open Premiere Pro and its MCP Bridge panel. Confirm the panel is connected and uses the port and any token configured on the server. See the [Premiere connection setup](packages/premiere/README.md). |
 
 ## How tool contracts change
 

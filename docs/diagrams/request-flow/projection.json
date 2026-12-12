@@ -1,0 +1,9 @@
+{
+  "id": "adobe-request-flow",
+  "title": "How Adobe MCP reaches your app",
+  "extractor": {
+    "command": ["node", "docs/diagrams/request-flow/route.mjs"],
+    "sources": ["docs/diagrams/request-flow/route.mjs"]
+  },
+  "renderer": "graph"
+}
