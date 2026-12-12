@@ -283,6 +283,19 @@ Point a client at the monorepo entry instead of `npx`:
 
 ## How the repository is organised
 
+[![Workspace packages and their dependencies across the Adobe MCP suite.](docs/diagrams/workspace-map-dark.png)](docs/diagrams/workspace-map-dark.png)
+
+Generated with [GitHub Next’s Projections](https://github.com/githubnext/projections) from [package.json](https://github.com/zachshallbetter/adobe-mcp/blob/a4357e1592cb44497b8a6b573a9c60e7061dd779/package.json), [package-lock.json](https://github.com/zachshallbetter/adobe-mcp/blob/a4357e1592cb44497b8a6b573a9c60e7061dd779/package-lock.json) at `a4357e15`. Refresh locally with `./docs/diagrams/refresh.sh <git-revision>` and update the source link to that revision.
+
+<details>
+<summary>See how Premiere Pro joined the workspace</summary>
+
+[![Dark animation showing Premiere Pro joining the Adobe MCP suite and connecting to the shared core.](docs/diagrams/workspace-map-change-dark.png)](docs/diagrams/workspace-map-change-dark.png)
+
+The comparison uses [`bd57f3bf`](https://github.com/zachshallbetter/adobe-mcp/commit/bd57f3bfa3d340e00f39f82ee8db02e76c717181) and its parent. Regenerate with `./docs/diagrams/refresh-animation.sh bd57f3bf^ bd57f3bf` (FFmpeg required).
+
+</details>
+
 ```
 packages/
   core/          adobe-mcp-core           shared by every server
