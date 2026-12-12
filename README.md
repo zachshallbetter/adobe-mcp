@@ -316,6 +316,12 @@ Point a client at the monorepo entry instead of `npx`:
 
 ## How the repository is organised
 
+[![Adobe MCP workspace showing the suite, five app packages, and shared core](docs/diagrams/workspace/workspace-dark.png)](docs/diagrams/workspace/workspace-dark.png)
+
+See the [source revision and refresh command](docs/diagrams/workspace/README.md).
+Rendered with [GitHub Next Projections](https://github.com/githubnext/projections).
+The separate [Effect bridge field trial](https://github.com/githubnext/projections/discussions/901) is experimental.
+
 ```
 packages/
   core/          adobe-mcp-core           shared by every server
