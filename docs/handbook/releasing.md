@@ -93,8 +93,16 @@ and Illustrator 0.9.1 fails at startup. The app status fixes from that branch
 are already on main via
 [#432](https://github.com/zachshallbetter/adobe-mcp/pull/432). Track suite
 reconciliation in [#433](https://github.com/zachshallbetter/adobe-mcp/issues/433).
-Carry forward the coordinator changes, select already published app pins,
-and verify the packed suite before preparing a Homebrew update.
+Carry forward the coordinator changes and verify the packed suite before
+preparing a Homebrew update.
+
+A local 0.3.2 compatibility check used the published coordinator source from
+`c3c3900` with core 0.3.0, InDesign 2.5.0, Photoshop 0.1.0,
+After Effects 0.1.0, and Premiere 0.2.0. On Node 22, clean installs initialized
+and listed both workflows with npm Illustrator 0.9.0 and again with the local
+Illustrator 0.9.2 tarball. The latter used a temporary local dependency override.
+After Illustrator 0.9.2 ships, repeat the check with the exact npm version
+and no override before releasing the suite.
 
 Premiere 0.2.0 has since published to both npm and the MCP Registry. The
 Photoshop and After Effects trusted-publish failures remain recorded in #433.
