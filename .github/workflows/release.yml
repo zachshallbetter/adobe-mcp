@@ -70,14 +70,18 @@ jobs:
 
       - name: Select the package artifact
         run: |
-          if npm view "$NAME@$VERSION" version >/dev/null 2>&1; then
+          status=$(npm run --silent release:version -- "$NAME" "$VERSION")
+          if [[ "$status" == published ]]; then
             echo "ARTIFACT=$NAME@$VERSION" >> "$GITHUB_ENV"
             echo "PUBLISH_NPM=false" >> "$GITHUB_ENV"
-          else
+          elif [[ "$status" == missing ]]; then
             packed=$(npm pack --workspace "$DIR" --pack-destination "$RUNNER_TEMP" --json)
             filename=$(node -p 'JSON.parse(require("node:fs").readFileSync(0, "utf8"))[0].filename' <<< "$packed")
             echo "ARTIFACT=$RUNNER_TEMP/$filename" >> "$GITHUB_ENV"
             echo "PUBLISH_NPM=true" >> "$GITHUB_ENV"
+          else
+            echo "Unexpected npm release status: $status" >&2
+            exit 1
           fi
 
       - name: Verify installed server startup
@@ -93,10 +97,14 @@ jobs:
         if: hashFiles(format('{0}/server.json', env.DIR)) != ''
         run: |
           for i in $(seq 1 40); do
-            if npm view "$NAME@$VERSION" version >/dev/null 2>&1; then exit 0; fi
-            sleep 15
+            status=$(npm run --silent release:version -- "$NAME" "$VERSION")
+            case "$status" in
+              published) exit 0 ;;
+              missing) sleep 15 ;;
+              *) echo "Unexpected npm release status: $status" >&2; exit 1 ;;
+            esac
           done
-          echo "npm did not serve $VERSION within 10 minutes" >&2
+          echo "npm did not serve $NAME@$VERSION after 40 checks" >&2
           exit 1
 
       - name: Install mcp-publisher

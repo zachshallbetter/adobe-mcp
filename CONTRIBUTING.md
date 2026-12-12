@@ -84,7 +84,9 @@ checks and tests. For an MCP server, it installs the package outside the workspa
 and verifies the installed versions, MCP initialization, and tool discovery. It
 publishes the tested tarball to npm and publishes its `server.json` to the MCP
 Registry. When the version is already on npm, the workflow checks that published
-version before publishing its registry entry. Both services use GitHub OIDC.
+version before publishing its registry entry. Only a missing-version response
+selects a new tarball for publication. Registry errors stop the release and
+appear in the job log. Both services use GitHub OIDC.
 
 When a server needs a new `adobe-mcp-core`, release the core first, then the
 server with its dependency updated.

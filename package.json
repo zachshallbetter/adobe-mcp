@@ -13,7 +13,8 @@
   ],
   "scripts": {
     "check": "npm run check --workspaces --if-present",
-    "test": "npm test --workspaces --if-present",
+    "test": "node --test scripts/npm-release-version.test.mjs && npm test --workspaces --if-present",
+    "release:version": "node scripts/npm-release-version.mjs",
     "check:packed-server": "node scripts/check-packed-server.mjs"
   },
   "engines": {
