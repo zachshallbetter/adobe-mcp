@@ -1,8 +1,7 @@
 # Adobe MCP Suite
 
-One MCP server for Adobe InDesign, Illustrator, Photoshop, After Effects and
-Premiere Pro together, with tools that work across them. Use it when you work in both applications; to drive only one,
-install that application's server instead
+The published Suite coordinates two workflows between Adobe InDesign and
+Illustrator. For direct app tools, install the standalone servers
 ([adobe-mcp-indesign](../indesign), [adobe-mcp-illustrator](../illustrator),
 [adobe-mcp-photoshop](../photoshop), [adobe-mcp-aftereffects](../aftereffects),
 [adobe-mcp-premiere](../premiere)).
@@ -22,7 +21,7 @@ npm install --global adobe-mcp-suite
 Or use the pinned Homebrew formula (macOS and Linux):
 
 ```bash
-brew install --formula https://raw.githubusercontent.com/zachshallbetter/adobe-mcp/main/Formula/adobe-mcp-suite.rb
+brew install zachshallbetter/tap/adobe-mcp
 ```
 
 The curl installer installs the current npm release globally:
@@ -31,8 +30,8 @@ The curl installer installs the current npm release globally:
 curl -fsSL https://raw.githubusercontent.com/zachshallbetter/adobe-mcp/main/scripts/install.sh | sh
 ```
 
-All three methods install the same suite package. It runs locally and still
-requires Node.js 18 or later and the Adobe apps you plan to use.
+The Suite runs locally with Node.js 18 or later and the Adobe apps you plan
+to use. Homebrew installs the version pinned in the tap formula.
 
 Claude Code:
 
@@ -50,26 +49,16 @@ Any client that reads an `mcpServers` block:
 }
 ```
 
-Load only some applications with `--apps` (or `ADOBE_MCP_APPS`):
+The published Suite defaults to InDesign and Illustrator. Keep both selected
+with `--apps` (or `ADOBE_MCP_APPS`) for the two workflows:
 
 ```json
-{ "command": "npx", "args": ["-y", "adobe-mcp-suite", "--apps", "illustrator"] }
+{ "command": "npx", "args": ["-y", "adobe-mcp-suite", "--apps", "indesign,illustrator"] }
 ```
 
 ## Tools
 
-Every tool of each application is included, unchanged, with the application's
-name in front: `indesign_create_text_frame`, `illustrator_create_rectangle`,
-`indesign_export_pdf`. A tool that already names its application keeps it once:
-`indesign_status`, `illustrator_execute_code`. Each application keeps its own
-units and conventions (InDesign: millimetres from the page's top-left;
-Illustrator: points from the artboard's top-left; Photoshop: pixels from the
-document's top-left; After Effects: pixels from the composition's top-left and
-seconds; Premiere Pro: seconds, with clips chosen by track and clip index), and
-the server's instructions describe each. Premiere Pro's plugin port opens on
-the first Premiere Pro call.
-
-Tools across applications, offered when both are loaded:
+The published Suite exposes the following tools when both apps are loaded:
 
 | Tool | What it does |
 |---|---|
@@ -87,6 +76,11 @@ needs its UXP plugin loaded and uses `PREMIERE_WS_PORT` and the optional
 `BRIDGE_TOKEN`. `ADOBE_MCP_APPS` chooses the applications.
 
 ## Development
+
+The Suite implementation in this repository also exposes direct app tools
+with prefixes such as `indesign_create_text_frame`. See the
+[release handbook](../../docs/handbook/releasing.md#release-reconciliation)
+for the difference between source and published versions.
 
 ```bash
 npm test -w packages/suite

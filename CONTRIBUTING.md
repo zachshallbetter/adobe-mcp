@@ -79,9 +79,12 @@ Packages are released one at a time by tag. For a package:
    git push origin adobe-mcp-illustrator@0.1.0
    ```
 
-The release workflow checks that the tag matches the package's versions, runs
-every check and test, publishes the package to npm, and publishes its
-`server.json` to the MCP Registry. Both use GitHub OIDC.
+The release workflow checks the tag and package versions, then runs the repository
+checks and tests. For an MCP server, it installs the package outside the workspace
+and verifies the installed versions, MCP initialization, and tool discovery. It
+publishes the tested tarball to npm and publishes its `server.json` to the MCP
+Registry. When the version is already on npm, the workflow checks that published
+version before publishing its registry entry. Both services use GitHub OIDC.
 
 When a server needs a new `adobe-mcp-core`, release the core first, then the
 server with its dependency updated.

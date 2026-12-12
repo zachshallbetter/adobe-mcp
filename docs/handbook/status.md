@@ -1,36 +1,28 @@
-# Status (8 November 2026)
+# Status
 
-| App | Package | On npm | On `main` | Tools | Atlas features | Scriptable | Claimed by tools |
+| App | Package | On npm | Source | Tools | Atlas features | Scriptable | Claimed by tools |
 |---|---|---|---|---:|---:|---:|---:|
 | InDesign | adobe-mcp-indesign | 2.5.0 | 2.5.0 | 423 | 2,742 | 2,609 | 2,524 (92%) |
-| Illustrator | adobe-mcp-illustrator | 0.9.1 | 0.9.0 | 308 | 2,540 | 1,951 | 1,562 (61%) |
+| Illustrator | adobe-mcp-illustrator | 0.9.1 | 0.9.2 | 308 | 2,540 | 1,951 | 1,562 (61%) |
 | Photoshop | adobe-mcp-photoshop | 0.1.0 | 0.1.0 | 207 | 2,609 | 1,720 | 1,584 (61%) |
 | After Effects | adobe-mcp-aftereffects | 0.1.0 | 0.1.0 | 164 | 3,198 | 2,595 | 2,555 (80%) |
 | Premiere Pro | adobe-mcp-premiere | 0.2.0 | 0.2.0 | 96 | 925 | 494 | 413 (45%) |
-| Suite | adobe-mcp-suite | 0.3.0 | 0.2.1 | 1,200 | — | — | — |
+| Suite | adobe-mcp-suite | 0.3.0 | 0.2.1 | 2 published / 1,200 from source | — | — | — |
 | Core | adobe-mcp-core | 0.3.0 | 0.3.0 | | | | |
 
 Every app server and suite 0.3.0 are in the MCP Registry. Homebrew
 (`zachshallbetter/tap/adobe-mcp`) installs suite 0.3.0.
 
-## Release in progress: suite 0.3.1 ([#433](https://github.com/zachshallbetter/adobe-mcp/issues/433))
+## Release reconciliation
 
-`main` and the published packages have diverged:
+Illustrator 0.9.1 fails at startup because its published package pins core 0.2.0.
+The 0.9.2 source candidate pins core 0.3.0 and passes the isolated startup
+check. See [#447](https://github.com/zachshallbetter/adobe-mcp/issues/447).
 
-- Suite 0.3.0 was tagged on `release/adobe-mcp-suite-0.3.0` (c3c3900). That branch
-  is not merged into `main`, and it also adds a 315-line generic `AGENTS.md`
-  bootstrap contract. Merging it is the owner's decision.
-- `release/adobe-mcp-suite-0.3.1` (17c7e94) builds on it, with the status-tool fix
-  (#432) cherry-picked, Photoshop 0.1.1, Illustrator 0.9.1, After Effects 0.1.1 and
-  suite 0.3.1 pinning them.
-- Illustrator 0.9.1 published through the release workflow. The Photoshop and
-  After Effects runs failed with `E404` on `npm publish`, because npm trusted
-  publishing isn't set up for those two packages.
-
-To finish, the owner sets up trusted publishing on npmjs.com (repository
-`zachshallbetter/adobe-mcp`, workflow `release.yml`) for `adobe-mcp-photoshop` and
-`adobe-mcp-aftereffects` and re-runs their two Release runs. Then push the
-`adobe-mcp-suite@0.3.1` tag on 17c7e94 and move the tap formula to the 0.3.1 tarball.
+Suite 0.3.0 remains the Homebrew release. The unreleased suite 0.3.1 branch
+pins the broken Illustrator 0.9.1 and two unpublished server versions.
+See the [release handbook](releasing.md) for the reconciliation under
+[#433](https://github.com/zachshallbetter/adobe-mcp/issues/433).
 
 "Scriptable" counts features whose atlas route is the object model, a menu command,
 the Action Manager, the UXP API (Premiere Pro) or a recorded Action. Most of the gap between scriptable and
@@ -93,7 +85,7 @@ Each PR lists what its author was unsure of; the biggest groups:
 
 ## Next
 
-1. Finish the suite 0.3.1 release above.
+1. Release the verified Illustrator candidate and reconcile the suite under #433.
 2. Validation passes on real installs, starting with the lists above; the atlas has
    a `validated` state per feature for recording the results. Photoshop 2026 is
    installed on the owner's Mac; the other apps are not.

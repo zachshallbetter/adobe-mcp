@@ -68,13 +68,25 @@ jobs:
       - name: Test
         run: npm run check && npm test
 
-      - name: Publish to npm
+      - name: Select the package artifact
         run: |
           if npm view "$NAME@$VERSION" version >/dev/null 2>&1; then
-            echo "$NAME@$VERSION is already on npm; skipping"
+            echo "ARTIFACT=$NAME@$VERSION" >> "$GITHUB_ENV"
+            echo "PUBLISH_NPM=false" >> "$GITHUB_ENV"
           else
-            npm publish --workspace "$DIR"
+            packed=$(npm pack --workspace "$DIR" --pack-destination "$RUNNER_TEMP" --json)
+            filename=$(node -p 'JSON.parse(require("node:fs").readFileSync(0, "utf8"))[0].filename' <<< "$packed")
+            echo "ARTIFACT=$RUNNER_TEMP/$filename" >> "$GITHUB_ENV"
+            echo "PUBLISH_NPM=true" >> "$GITHUB_ENV"
           fi
+
+      - name: Verify installed server startup
+        if: hashFiles(format('{0}/server.json', env.DIR)) != ''
+        run: npm run check:packed-server -- "$NAME" "$VERSION" "$ARTIFACT"
+
+      - name: Publish to npm
+        if: env.PUBLISH_NPM == 'true'
+        run: npm publish "$ARTIFACT"
 
       # The registry checks that the npm version exists before accepting it.
       - name: Wait for npm to serve the version
