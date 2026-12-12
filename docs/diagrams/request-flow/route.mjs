@@ -4,12 +4,12 @@ if (phase !== 'entry' && phase !== 'full') {
 }
 
 const entities = [
-    { id: 'client', kind: 'client', label: 'MCP client' },
-    { id: 'suite', kind: 'server', label: 'Adobe MCP suite' },
-    { id: 'extendscript', kind: 'script', label: 'ExtendScript' },
-    { id: 'uxp', kind: 'plugin', label: 'UXP bridge panel' },
-    { id: 'indesign', kind: 'application', label: 'InDesign' },
-    { id: 'premiere', kind: 'application', label: 'Premiere Pro' },
+    { id: 'client', kind: 'client', label: 'MCP client', data: { icon: 'plug' } },
+    { id: 'suite', kind: 'server', label: 'Adobe MCP suite', data: { icon: 'server' } },
+    { id: 'extendscript', kind: 'script', label: 'ExtendScript', data: { icon: 'code' } },
+    { id: 'uxp', kind: 'plugin', label: 'UXP bridge panel', data: { icon: 'plug' } },
+    { id: 'indesign', kind: 'application', label: 'InDesign', data: { icon: 'monitor' } },
+    { id: 'premiere', kind: 'application', label: 'Premiere Pro', data: { icon: 'monitor' } },
 ];
 
 const relationships = [

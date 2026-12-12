@@ -18,10 +18,14 @@ Your MCP client sends the call to the suite over stdio. The suite dispatches it
 by tool name. InDesign runs the script through ExtendScript, while Premiere
 Pro runs it in its MCP Bridge panel over a local WebSocket.
 
-[![An MCP request goes through the suite to InDesign via ExtendScript or to Premiere Pro via the UXP bridge panel](docs/diagrams/request-flow/routes-dark.png)](docs/diagrams/request-flow/README.md)
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/diagrams/request-flow/routes-still-dark.png">
+  <img alt="The suite sends an MCP request to InDesign via ExtendScript or Premiere Pro via the UXP bridge panel." src="docs/diagrams/request-flow/routes-dark.png">
+</picture>
 
 [Still image](docs/diagrams/request-flow/routes-still-dark.png) ·
-[Connection help](#connection-help) · [Tool contract changes](#how-tool-contracts-change).
+[Source and replay](docs/diagrams/request-flow/README.md) ·
+[Connection help](#connection-help) · [Tool contract changes](#how-tool-contracts-change) · [Workspace map](#how-the-repository-is-organised).
 Rendered with [GitHub Next Projections](https://github.com/githubnext/projections).
 
 ## Packages
