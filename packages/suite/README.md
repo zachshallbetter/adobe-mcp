@@ -6,9 +6,8 @@ Illustrator. For direct app tools, install the standalone servers
 [adobe-mcp-photoshop](../photoshop), [adobe-mcp-aftereffects](../aftereffects),
 [adobe-mcp-premiere](../premiere)).
 
-Requires Node.js 18 or later, and InDesign, Illustrator, Photoshop and/or After
-Effects 2023 or later, or Premiere Pro 25.6 or later with its plugin loaded (see
-[adobe-mcp-premiere](../premiere)), on macOS or Windows.
+The two workflows require Node.js 18 or later and InDesign and Illustrator
+2023 or later on macOS or Windows.
 
 ## Install
 
@@ -30,8 +29,9 @@ The curl installer installs the current npm release globally:
 curl -fsSL https://raw.githubusercontent.com/zachshallbetter/adobe-mcp/main/scripts/install.sh | sh
 ```
 
-The Suite runs locally with Node.js 18 or later and the Adobe apps you plan
-to use. Homebrew installs the version pinned in the tap formula.
+Homebrew installs the version pinned in the tap formula. Suite 0.3.0
+bundles Illustrator 0.9.0. For Illustrator 0.9.2, install the
+[standalone package](https://www.npmjs.com/package/adobe-mcp-illustrator).
 
 Claude Code:
 
@@ -67,13 +67,10 @@ The published Suite exposes the following tools when both apps are loaded:
 
 ## Configuration
 
-Each application's variables apply as they do in its own server. The allowed-path
-variables are `INDESIGN_ALLOWED_DIRS`, `ILLUSTRATOR_ALLOWED_DIRS`,
-`PHOTOSHOP_ALLOWED_DIRS`, `AFTEREFFECTS_ALLOWED_DIRS` and
-`PREMIERE_ALLOWED_DIRS`. App names, timeouts and backend variables are also
-supported; see each app's README for their exact behavior. Premiere Pro additionally
-needs its UXP plugin loaded and uses `PREMIERE_WS_PORT` and the optional
-`BRIDGE_TOKEN`. `ADOBE_MCP_APPS` chooses the applications.
+The published coordinator passes app-specific settings to each standalone
+server. Use `INDESIGN_ALLOWED_DIRS` and `ILLUSTRATOR_ALLOWED_DIRS` for the two
+workflows, and see the app READMEs for their other settings. `ADOBE_MCP_APPS`
+chooses the applications.
 
 ## Development
 

@@ -5,11 +5,10 @@ their settings, timeline edits, markers, effects, keyframes and transitions,
 transcripts, metadata and export. It runs on the machine where Premiere Pro is
 installed and talks to it through a small UXP plugin inside Premiere Pro.
 
-**Status: untested against a real Premiere Pro.** Every script is checked
-against Premiere Pro's UXP API reference and run against a stand-in DOM in the
-tests, but none has been run in Premiere Pro yet. The plugin itself installs and
-connects to Premiere Pro 27.0. Expect rough edges; see
-[What is not certain yet](#what-is-not-certain-yet).
+**The installer, bridge connection, and status probe were verified on Premiere
+Pro 27.0 on macOS.** Editing scripts are checked against Premiere Pro's UXP API
+reference and a stand-in DOM. Live editing-tool coverage is still pending.
+See [What is not certain yet](#what-is-not-certain-yet).
 
 Requires Premiere Pro 25.6 or later (macOS or Windows), the MCP Bridge plugin
 (installed with `adobe-mcp-premiere install-plugin`, or loaded with the UXP

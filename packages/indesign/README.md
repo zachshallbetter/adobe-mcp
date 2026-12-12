@@ -273,7 +273,7 @@ npm run test:unified       # single-document unified runner
 
 The script audit (`tests/audit/scripts.audit.js`) calls every tool with arguments built from its schema, captures the ExtendScript it would send, and fails if any advertised tool is not dispatched, if a script is not valid ES5 (ExtendScript has no `let`, arrow functions or `JSON`), or if a script uses a property, method, enum or global that does not exist in the InDesign 2023 scripting DOM ([types-for-adobe](https://www.npmjs.com/package/types-for-adobe)).
 
-CI runs `check` and `npm test` on every push and pull request. The audit checks scripts against Adobe's published DOM; it does not run them, so the integration suite against a live InDesign remains the final check.
+CI runs `check` and `npm test` on code-changing pull requests and pushes to `main`. The audit checks scripts against Adobe's published DOM; it does not run them, so the integration suite against a live InDesign remains the final check.
 
 ## Related projects
 
