@@ -302,6 +302,17 @@ application package exports a module (its tools, handlers, instructions and
 script runner); its own server and the suite are both built from it, so a tool
 is written once.
 
+## Workspace change
+
+Premiere Pro joins the workspace and connects to the shared MCP core.
+
+<picture>
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/diagrams/animated/still-dark.png">
+  <img alt="Premiere Pro joins the workspace and connects to the shared MCP core." src="docs/diagrams/animated/change-dark.png">
+</picture>
+
+[Still image](docs/diagrams/animated/still-dark.png) · [Source comparison and replay](docs/diagrams/animated/README.md) · [GitHub Next’s Projections](https://github.com/githubnext/projections)
+
 ## Development
 
 ```bash
