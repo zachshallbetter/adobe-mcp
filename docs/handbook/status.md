@@ -1,23 +1,23 @@
 # Status
 
-| App | Package | On npm | Source | Tools | Atlas features | Scriptable | Claimed by tools |
+| App | Package | npm / MCP Registry | Source | Tools | Atlas features | Scriptable | Claimed by tools |
 |---|---|---|---|---:|---:|---:|---:|
 | InDesign | adobe-mcp-indesign | 2.5.0 | 2.5.0 | 423 | 2,742 | 2,609 | 2,524 (92%) |
-| Illustrator | adobe-mcp-illustrator | 0.9.1 | 0.9.2 | 308 | 2,540 | 1,951 | 1,562 (61%) |
+| Illustrator | adobe-mcp-illustrator | 0.9.2 | 0.9.2 | 308 | 2,540 | 1,951 | 1,562 (61%) |
 | Photoshop | adobe-mcp-photoshop | 0.1.0 | 0.1.0 | 207 | 2,609 | 1,720 | 1,584 (61%) |
 | After Effects | adobe-mcp-aftereffects | 0.1.0 | 0.1.0 | 164 | 3,198 | 2,595 | 2,555 (80%) |
 | Premiere Pro | adobe-mcp-premiere | 0.2.0 | 0.2.0 | 96 | 925 | 494 | 413 (45%) |
 | Suite | adobe-mcp-suite | 0.3.0 | 0.2.1 | 2 published / 1,200 from source | — | — | — |
-| Core | adobe-mcp-core | 0.3.0 | 0.3.0 | | | | |
+| Core | adobe-mcp-core | 0.3.0 (npm only) | 0.3.0 | | | | |
 
-Every app server and suite 0.3.0 are in the MCP Registry. Homebrew
-(`zachshallbetter/tap/adobe-mcp`) installs suite 0.3.0.
+The distribution versions were checked on 12 December 2026. Homebrew
+(`zachshallbetter/tap/adobe-mcp`) installs Suite 0.3.0 and its Illustrator 0.9.0 pin.
 
 ## Release reconciliation
 
-Illustrator 0.9.1 fails at startup because its published package pins core 0.2.0.
-The 0.9.2 source candidate pins core 0.3.0 and passes the isolated startup
-check. See [#447](https://github.com/zachshallbetter/adobe-mcp/issues/447).
+Illustrator 0.9.2 fixes the 0.9.1 startup failure by pinning core 0.3.0. A clean
+install from npm initialized and listed 308 tools on Node 22. See
+[#447](https://github.com/zachshallbetter/adobe-mcp/issues/447).
 
 Suite 0.3.0 remains the Homebrew release. The unreleased suite 0.3.1 branch
 pins the broken Illustrator 0.9.1 and two unpublished server versions.
@@ -28,10 +28,11 @@ See the [release handbook](releasing.md) for the reconciliation under
 the Action Manager, the UXP API (Premiere Pro) or a recorded Action. Most of the gap between scriptable and
 claimed is now features recorded as findings (no unattended route) plus the
 deliberately unticketed items below. Every claimed feature is **statically tested**
-(the audit checks each script against the object model). Only InDesign is
-**validated** against the real application: 119 of its tools passed live against
-InDesign 2027 on 2026-11-13 (atlas `corpus/indesign/validation/2026-11-13.json`).
-No other app's tools are validated yet.
+(the audit checks each script against the object model). The atlas records 119
+tools validated live against InDesign 2027 on 2026-11-13
+(`corpus/indesign/validation/2026-11-13.json`).
+Premiere Pro 27.0 was used to verify the plugin installer, bridge connection, and
+status probe. Broader live validation of the other app tools is still pending.
 
 ## Planned work
 
@@ -80,15 +81,13 @@ Each PR lists what its author was unsure of; the biggest groups:
 
 - **Photoshop round 2, epic #407** (interface, type, transformations and the other
   domains): 19 tickets, #408–#426, all open, 107 features.
-- **Premiere Pro plugin installer**, draft PR #434: installs the UXP plugin without
-  the UXP Developer Tool. Unverified; needs Premiere Pro to test.
+- **Suite release reconciliation** remains open under [#433](https://github.com/zachshallbetter/adobe-mcp/issues/433).
 
 ## Next
 
-1. Release the verified Illustrator candidate and reconcile the suite under #433.
+1. Reconcile the Suite release and update Homebrew under #433.
 2. Validation passes on real installs, starting with the lists above; the atlas has
-   a `validated` state per feature for recording the results. Photoshop 2026 is
-   installed on the owner's Mac; the other apps are not.
+   a `validated` state per feature for recording the results.
 3. Photoshop round 2 (#407).
 4. Finish researching the remaining `unknown` routes (Photoshop, After Effects,
    Premiere Pro preferences).

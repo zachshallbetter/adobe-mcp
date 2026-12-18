@@ -41,7 +41,7 @@ client configuration.
 | [adobe-mcp-illustrator](packages/illustrator) | Adobe Illustrator: documents, artboards, layers, shapes and paths, typography, colour and swatches, effects and 3D, symbols, patterns, Image Trace, images and links, variables and data sets, actions, export, prepress and printing (308 tools) | [`adobe-mcp-illustrator`](https://www.npmjs.com/package/adobe-mcp-illustrator) |
 | [adobe-mcp-photoshop](packages/photoshop) | Adobe Photoshop: documents and formats, image and canvas, layers, masks, smart objects and layer styles, selections and channels, adjustments and fill layers, filters, painting and retouching, type and paths, video timeline, actions and batch, artboards, export, printing and preferences (207 tools) | [`adobe-mcp-photoshop`](https://www.npmjs.com/package/adobe-mcp-photoshop) |
 | [adobe-mcp-aftereffects](packages/aftereffects) | Adobe After Effects: projects and footage, compositions, layers and time, keyframes and expressions, every effect and its controls, text animators, masks and shape layers, paint and roto, 3D, tracking, colour, render queue and Essential Graphics (164 tools) | [`adobe-mcp-aftereffects`](https://www.npmjs.com/package/adobe-mcp-aftereffects) |
-| [adobe-mcp-premiere](packages/premiere) | Adobe Premiere Pro: projects and bins, sequences, timeline edits, markers, effects, keyframes and transitions, transcripts, metadata and export, through a UXP plugin (96 tools; not yet tested against Premiere Pro) | [`adobe-mcp-premiere`](https://www.npmjs.com/package/adobe-mcp-premiere) |
+| [adobe-mcp-premiere](packages/premiere) | Adobe Premiere Pro: projects and bins, sequences, timeline edits, markers, effects, keyframes and transitions, transcripts, metadata and export, through a UXP plugin (96 tools; plugin connection verified, tool coverage pending live validation) | [`adobe-mcp-premiere`](https://www.npmjs.com/package/adobe-mcp-premiere) |
 | [adobe-mcp-suite](packages/suite) | Cross-application workflows for placing Illustrator artwork in InDesign layouts and copying swatches with exact values | [`adobe-mcp-suite`](https://www.npmjs.com/package/adobe-mcp-suite) |
 | [adobe-mcp-core](packages/core) | The shared foundation: script escaping, the script runner, the server shell and the static script audit | [`adobe-mcp-core`](https://www.npmjs.com/package/adobe-mcp-core) |
 
@@ -165,7 +165,9 @@ curl -fsSL https://raw.githubusercontent.com/zachshallbetter/adobe-mcp/main/scri
 ```
 
 Both methods require Node.js 18 or later. The curl installer supports macOS and
-Linux shells; Windows users can use `npm install -g adobe-mcp-suite`.
+Linux shells; Windows users can use `npm install -g adobe-mcp-suite`. The
+Homebrew formula and the Suite npm package both currently bundle Illustrator
+0.9.0. Use the standalone npm server to get Illustrator 0.9.2.
 
 Then point the client at the binary instead of `npx`:
 
@@ -189,7 +191,7 @@ Each package's README covers its tools, conventions and per-app configuration.
 | What you see | Where to check |
 | --- | --- |
 | The published Suite only shows two tools | Those are its cross-application workflows. Add individual servers for direct app tools. |
-| Illustrator 0.9.1 exits with a missing `createCraftHarness` export | Pin `adobe-mcp-illustrator@0.9.0` in the client's `npx` arguments until a patched version ships. See [#447](https://github.com/zachshallbetter/adobe-mcp/issues/447). |
+| Illustrator 0.9.1 exits with a missing `createCraftHarness` export | Replace the pinned version with `adobe-mcp-illustrator@0.9.2` in the client's `npx` arguments and reconnect. See [#447](https://github.com/zachshallbetter/adobe-mcp/issues/447). |
 | InDesign, Illustrator, Photoshop, or After Effects is unreachable | Open the target app and check the platform setup in its package README. |
 | Premiere tools appear but calls time out | Open Premiere Pro and its MCP Bridge panel. Confirm the panel is connected and uses the port and any token configured on the server. See the [Premiere connection setup](packages/premiere/README.md). |
 

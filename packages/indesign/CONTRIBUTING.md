@@ -69,7 +69,7 @@ The code map and request flow are in [src/README.md](src/README.md). The executi
 ## Pull requests
 
 - Keep each PR to one change, and explain what it changes and why.
-- `npm run check && npm test` must pass. CI runs both on every push and pull request.
+- `npm run check && npm test` must pass. CI runs both on code-changing pull requests and pushes to `main`.
 - If you change `scriptExecutor.js`, the shared executor in `packages/core`, or anything platform-specific, say whether you tested on macOS, Windows or both, and with which InDesign version.
 - If you ran integration tests or tried the change in a client against a real InDesign, say so. The audit checks scripts against the DOM types but does not run them.
 - Update the docs your change affects:
@@ -80,14 +80,19 @@ The code map and request flow are in [src/README.md](src/README.md). The executi
 
 ## Releasing
 
-Releases publish from GitHub Actions (`.github/workflows/release.yml`); nothing is published from a local machine.
+Follow the [repository release procedure](../../CONTRIBUTING.md#releasing). The
+release workflow publishes from GitHub Actions.
 
 1. Set the same version in `package.json` (`npm version <x.y.z> --no-git-tag-version`) and in both `version` fields of `server.json`.
 2. Rename `## Unreleased` in `docs/CHANGELOG.md` to the version, and run `npm run docs:tools`.
 3. Commit, push to `main`, and wait for CI.
 4. Tag and push: `git tag -a adobe-mcp-indesign@<x.y.z> -m "adobe-mcp-indesign <x.y.z>"` then `git push origin adobe-mcp-indesign@<x.y.z>`.
 
-The Release workflow checks that the tag matches both files, runs the checks and tests, publishes to npm, waits for npm to serve the version, then publishes to the MCP Registry. Re-running it is safe: a version already on npm is skipped. Then create the GitHub release from the changelog section.
+The Release workflow checks the tag and runs the repository checks and tests.
+It verifies initialization and tool discovery from a clean install of the
+packed server before publishing. On a retry, it checks the existing npm version
+before publishing the Registry entry. Create the GitHub release from the
+changelog section.
 
 Authentication uses GitHub OIDC, so no tokens are stored: npm trusted publishing (configured once on npmjs.com under the package's settings, for this repository and `release.yml`) and `mcp-publisher login github-oidc` for the registry.
 

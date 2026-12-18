@@ -7,4 +7,7 @@ described in [docs/handbook/status.md](docs/handbook/status.md).
 
 ## Unreleased
 
-- Illustrator 0.9.2 pins the published core that exports `createCraftHarness`. The release workflow installs packed servers outside the workspace and checks MCP initialization and tool discovery before publishing.
+## Illustrator 0.9.2 (2026-12-12)
+
+- Fixed startup from npm by pinning core 0.3.0, which exports `createCraftHarness` ([#447](https://github.com/zachshallbetter/adobe-mcp/issues/447)).
+- The release workflow installs packed servers outside the workspace and checks MCP initialization and tool discovery before publishing.
