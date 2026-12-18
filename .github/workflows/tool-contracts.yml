@@ -1,0 +1,52 @@
+name: MCP tool contracts
+
+on:
+  pull_request:
+    paths:
+      - 'packages/*/src/**'
+      - 'packages/*/package.json'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'docs/diagrams/tool-contract/*.mjs'
+      - '.github/workflows/tool-contracts.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mcp-tool-contracts-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Compare advertised tools
+        run: |
+          baseline="$RUNNER_TEMP/adobe-mcp-base"
+          report="$RUNNER_TEMP/mcp-tool-contracts"
+          scripts="docs/diagrams/tool-contract"
+          mkdir -p "$report"
+          git worktree add --detach "$baseline" HEAD^1
+
+          (cd "$baseline" && npm ci --ignore-scripts)
+          npm ci --ignore-scripts
+          node "$scripts/capture.mjs" "$baseline" all > "$report/before.json"
+          node "$scripts/capture.mjs" . all > "$report/after.json"
+          node "$scripts/report.mjs" "$report/before.json" "$report/after.json" > "$report/report.json"
+          node "$scripts/summary.mjs" "$report/report.json" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mcp-tool-contracts
+          path: ${{ runner.temp }}/mcp-tool-contracts
+          retention-days: 14
+          if-no-files-found: error

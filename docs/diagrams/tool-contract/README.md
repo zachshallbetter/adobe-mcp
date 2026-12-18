@@ -16,6 +16,18 @@ The required inputs stayed the same.
 
 ![Premiere MCP tool contract comparison](premiere-tools-dark.png)
 
+## Review a pull request
+
+The **MCP tool contracts** check compares the suite's `tools/list` response at
+the PR's merge commit and its first parent. It runs when the suite's source,
+dependencies or comparison scripts change. The job summary lists added,
+removed and modified tools and shows changes to the four standard annotation
+hints, including transitions to or from an unspecified value. The
+`mcp-tool-contracts` artifact contains both snapshots and the exact JSON diff.
+
+The check reports changes for review. It lists tools without invoking them or
+starting an Adobe app.
+
 ## Replay a comparison
 
 Use [Projections v0.5.0](https://github.com/githubnext/projections/releases/tag/v0.5.0) and the Node version supported by the checkouts. Run these commands from an Adobe MCP checkout containing this directory. This uses the same explicit Adobe app profile at both revisions, and each capture opens a fresh MCP stdio client, calls `tools/list` through all pages, and closes the connection. It does not call a tool or launch Premiere Pro.
