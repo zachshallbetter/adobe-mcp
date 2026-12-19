@@ -1,7 +1,9 @@
 # `adobe-mcp`
 
-MCP servers for Adobe applications. Install an individual server for direct app tools, or use the Suite for workflows that connect InDesign and Illustrator.
+**MCP servers for Adobe applications.** Install an individual server for direct app tools, or use the Suite for workflows that connect InDesign and Illustrator.
 
+[![Release](https://img.shields.io/github/v/release/zachshallbetter/adobe-mcp?label=release&color=4da3ff)](https://github.com/zachshallbetter/adobe-mcp/releases/latest)
+[![CI](https://github.com/zachshallbetter/adobe-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/zachshallbetter/adobe-mcp/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](#licence)
 [![MCP: Specification 2024-11-05](https://img.shields.io/badge/MCP-2024--11--05-green.svg)](https://modelcontextprotocol.io)
 [![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/zachshallbetter/adobe-mcp)
@@ -20,8 +22,8 @@ dispatches it by tool name. InDesign runs the script through ExtendScript.
 Premiere Pro runs it in its MCP Bridge panel over a local WebSocket.
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/diagrams/request-flow/routes-still-dark.png">
-  <img alt="The suite sends an MCP request to InDesign via ExtendScript or Premiere Pro via the UXP bridge panel." src="docs/diagrams/request-flow/routes-dark.png">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/diagrams/request-flow/routes-still-dark-fitted.png">
+  <img alt="The suite sends an MCP request to InDesign via ExtendScript or Premiere Pro via the UXP bridge panel." src="docs/diagrams/request-flow/routes-dark-fitted.png">
 </picture>
 
 [Still image](docs/diagrams/request-flow/routes-still-dark.png) ·
@@ -200,7 +202,7 @@ Each package's README covers its tools, conventions and per-app configuration.
 The Premiere export update added four tools and gave `premiere_export_sequence`
 two optional inputs for importing the exported file back into the project.
 
-[![Premiere MCP tool changes showing four new tools and the two optional export inputs](docs/diagrams/tool-contract/premiere-tools-compact-dark.png)](docs/diagrams/tool-contract/premiere-tools-dark.png)
+<a href="docs/diagrams/tool-contract/premiere-tools-dark.png"><img width="720" src="docs/diagrams/tool-contract/premiere-tools-compact-dark.png" alt="Premiere MCP tool changes showing four new tools and the two optional export inputs"></a>
 
 [Exact schema changes](docs/diagrams/tool-contract/report.json) ·
 [Replay the comparison](docs/diagrams/tool-contract/README.md).
@@ -324,7 +326,7 @@ Point a client at the monorepo entry instead of `npx`:
 
 ## How the repository is organised
 
-[![Adobe MCP workspace showing the suite, five app packages, and shared core](docs/diagrams/workspace/workspace-dark.png)](docs/diagrams/workspace/workspace-dark.png)
+<a href="docs/diagrams/workspace/workspace-dark.png"><img width="720" src="docs/diagrams/workspace/workspace-dark.png" alt="Adobe MCP workspace showing the suite, five app packages, and shared core"></a>
 
 See the [source revision and refresh command](docs/diagrams/workspace/README.md).
 Rendered with [GitHub Next Projections](https://github.com/githubnext/projections).
@@ -355,7 +357,7 @@ Premiere Pro joins the workspace and connects to the shared MCP core.
 
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/diagrams/animated/still-dark.png">
-  <img alt="Premiere Pro joins the workspace and connects to the shared MCP core." src="docs/diagrams/animated/change-dark.png">
+  <img width="720" alt="Premiere Pro joins the workspace and connects to the shared MCP core." src="docs/diagrams/animated/change-dark.png">
 </picture>
 
 [Still image](docs/diagrams/animated/still-dark.png) · [Source comparison and replay](docs/diagrams/animated/README.md) · [GitHub Next’s Projections](https://github.com/githubnext/projections)
