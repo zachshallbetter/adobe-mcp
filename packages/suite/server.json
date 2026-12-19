@@ -2,7 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "io.github.zachshallbetter/adobe-mcp-suite",
   "title": "Adobe MCP Suite",
-  "description": "One local MCP server for five Adobe apps, plus cross-app creative tools.",
+  "description": "One local MCP server for five Adobe apps, plus cross-app creative tools. Part of Creative MCP.",
+  "websiteUrl": "https://creativemcp.com",
   "repository": {
     "url": "https://github.com/zachshallbetter/adobe-mcp",
     "source": "github",
