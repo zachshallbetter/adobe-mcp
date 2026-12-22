@@ -1,18 +1,17 @@
 # `adobe-mcp`
 
-**MCP servers for Adobe applications.** Install an individual server for direct app tools, or use the Suite for workflows that connect InDesign and Illustrator.
+**Connect your MCP client to Adobe’s creative apps.** Install one server for direct app tools, or use the Suite for workflows across InDesign and Illustrator.
 
-[![Release](https://img.shields.io/github/v/release/zachshallbetter/adobe-mcp?label=release&color=4da3ff)](https://github.com/zachshallbetter/adobe-mcp/releases/latest)
-[![CI](https://github.com/zachshallbetter/adobe-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/zachshallbetter/adobe-mcp/actions/workflows/ci.yml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](#licence)
-[![MCP: Specification 2024-11-05](https://img.shields.io/badge/MCP-2024--11--05-green.svg)](https://modelcontextprotocol.io)
-[![Listed on mcpservers.org](https://mcpservers.org/badge.svg)](https://mcpservers.org/servers/zachshallbetter/adobe-mcp)
+[![Latest release](https://img.shields.io/github/v/release/zachshallbetter/adobe-mcp?label=release&color=4da3ff)](https://github.com/zachshallbetter/adobe-mcp/releases/latest) [![citation](https://img.shields.io/badge/citation-CITATION.cff-007ec6)](CITATION.cff) [![CI](https://github.com/zachshallbetter/adobe-mcp/actions/workflows/ci.yml/badge.svg)](https://github.com/zachshallbetter/adobe-mcp/actions/workflows/ci.yml) <br>
+[![license](https://img.shields.io/badge/license-MIT-007ec6)](LICENSE)
 
 adobe-mcp is part of [Creative MCP](https://creativemcp.com), an independent,
 open-source series of MCP servers for creative software. The
 [Adobe MCP page](https://creativemcp.com/apps.html) shows setup for each
 client, and the [Creative MCP repository](https://github.com/zachshallbetter/creative-mcp)
 holds the installer, the registry and the website.
+
+[MCP server directory listing](https://mcpservers.org/servers/zachshallbetter/adobe-mcp)
 
 ## How a tool call reaches Adobe
 
